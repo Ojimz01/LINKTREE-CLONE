@@ -1,0 +1,560 @@
+﻿<!doctype html>
+<html lang="en" data-accent="sage" data-color-scheme="light">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="icon" href="/public/favicon.svg" type="image/svg+xml" />
+  <title>Dashboard — Linkloom</title>
+  <meta name="robots" content="noindex" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/public/css/base.css" />
+  <link rel="stylesheet" href="/public/css/dashboard.css" />
+</head>
+<body class="dash-body">
+  <div class="dash-app">
+    <!-- Mobile sidebar backdrop -->
+    <div class="dash-backdrop" id="dash-backdrop" aria-hidden="true"></div>
+
+    <!-- Sidebar -->
+    <aside class="dash-sidebar" id="dash-sidebar" aria-label="Dashboard navigation">
+      <div class="dash-sidebar-top">
+        <a class="brand" href="/" aria-label="Linkloom home">
+          <span class="brand-mark" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <circle cx="7" cy="7" r="2.5" fill="currentColor"/>
+              <circle cx="17" cy="7" r="2.5" fill="currentColor" opacity="0.55"/>
+              <circle cx="12" cy="17" r="2.5" fill="currentColor" opacity="0.8"/>
+              <path d="M8.8 8.6l2.1 5.2M15.2 8.6l-2.1 5.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+            </svg>
+          </span>
+          <span class="brand-name">Linkloom</span>
+        </a>
+        <button class="btn-icon dash-sidebar-close" id="dash-sidebar-close" aria-label="Close menu">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+
+      <nav class="dash-nav" aria-label="Dashboard sections">
+        <p class="dash-nav-label">Workspace</p>
+        <button class="dash-nav-item is-active" data-view="overview">
+          <span class="dash-nav-icon" aria-hidden="true"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg></span>
+          <span class="dash-nav-text">Overview</span>
+        </button>
+        <button class="dash-nav-item" data-view="links">
+          <span class="dash-nav-icon" aria-hidden="true"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></span>
+          <span class="dash-nav-text">Links</span>
+          <span class="dash-nav-count" id="nav-links-count">0</span>
+        </button>
+        <button class="dash-nav-item" data-view="profile">
+          <span class="dash-nav-icon" aria-hidden="true"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21a8 8 0 0 0-16 0"/><circle cx="12" cy="7" r="4"/></svg></span>
+          <span class="dash-nav-text">Profile</span>
+        </button>
+        <button class="dash-nav-item" data-view="appearance">
+          <span class="dash-nav-icon" aria-hidden="true"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.5"/><path d="M12 2.5v2M12 19.5v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M2.5 12h2M19.5 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg></span>
+          <span class="dash-nav-text">Appearance</span>
+        </button>
+
+        <p class="dash-nav-label dash-nav-label-mt">Account</p>
+        <button class="dash-nav-item" data-view="settings">
+          <span class="dash-nav-icon" aria-hidden="true"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 1-2 .06l-.16-.09a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.18a2 2 0 0 1-1 1.72l-.15.1a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.16-.1a2 2 0 0 1 2 .07l.15.08a2 2 0 0 1 1 1.74V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 1 2-.06l.16.09a2 2 0 0 0 2.73-.73l.22-.38a2 2 0 0 0-.73-2.73l-.15-.1a2 2 0 0 1-1-1.72v-.18a2 2 0 0 1 1-1.72l.15-.1a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.16.1a2 2 0 0 1-2-.07l-.15-.08a2 2 0 0 1-1-1.74V4a2 2 0 0 0-2-2Z"/><circle cx="12" cy="12" r="3"/></svg></span>
+          <span class="dash-nav-text">Settings</span>
+        </button>
+      </nav>
+
+      <div class="dash-sidebar-bottom">
+        <div class="dash-user-card">
+          <div class="dash-user-avatar" id="sidebar-avatar"><span id="sidebar-avatar-initial">L</span></div>
+          <div class="dash-user-meta">
+            <p class="dash-user-name" id="sidebar-user-name">Loading...</p>
+            <p class="dash-user-handle" id="sidebar-user-handle">@username</p>
+          </div>
+        </div>
+        <button class="dash-logout-btn" id="logout-btn">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>
+          <span>Log out</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main -->
+    <div class="dash-main">
+      <header class="dash-topbar">
+        <div class="dash-topbar-left">
+          <button class="btn-icon dash-menu-btn" id="dash-menu-btn" aria-label="Open menu" aria-controls="dash-sidebar" aria-expanded="false">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+          </button>
+          <div>
+            <p class="dash-topbar-greeting" id="topbar-greeting">Welcome back</p>
+            <h1 class="dash-topbar-title" id="topbar-title">Overview</h1>
+          </div>
+        </div>
+        <div class="dash-topbar-right">
+          <a class="btn btn-secondary btn-sm dash-view-page-btn" id="topbar-view-page" href="#" target="_blank" rel="noopener noreferrer">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6"/><path d="M10 14 21 3"/></svg>
+            <span>View my page</span>
+          </a>
+          <button class="theme-toggle-btn" id="dash-theme-toggle" type="button" aria-label="Switch to dark mode" title="Toggle theme">
+            <svg class="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M4.22 4.22l1.77 1.77M17.01 17.01l1.77 1.77M2.5 12H5M19 12h2.5M4.22 19.78l1.77-1.77M17.01 6.99l1.77-1.77"/></svg>
+            <svg class="icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3c.2 0 .4 0 .6.02A7 7 0 0 0 21 12.17c0 .21 0 .42-.01.62Z"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <div class="dash-content">
+        <!-- OVERVIEW -->
+        <section class="dash-view is-active" id="view-overview">
+          <div class="dash-welcome card" id="welcome-banner" style="display:none;">
+            <div class="dash-welcome-copy">
+              <p class="dash-welcome-kicker">Welcome to Linkloom</p>
+              <h2 class="dash-welcome-title">Your page is ready to be shaped.</h2>
+              <p class="dash-welcome-text">Add your links, make it feel like you, and publish it when you're happy with it.</p>
+            </div>
+            <button class="btn-icon" id="welcome-dismiss" aria-label="Dismiss welcome message">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+            </button>
+          </div>
+
+          <div class="stats-grid">
+            <div class="stat-card card">
+              <div class="stat-card-top">
+                <span class="stat-label">Total links</span>
+                <span class="stat-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></span>
+              </div>
+              <p class="stat-value" id="stat-total-links">0</p>
+              <p class="stat-meta" id="stat-total-links-meta">Links on your page</p>
+            </div>
+            <div class="stat-card card">
+              <div class="stat-card-top">
+                <span class="stat-label">Visible links</span>
+                <span class="stat-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.7"/></svg></span>
+              </div>
+              <p class="stat-value" id="stat-active-links">0</p>
+              <p class="stat-meta" id="stat-active-links-meta">Shown to visitors</p>
+            </div>
+            <div class="stat-card card">
+              <div class="stat-card-top">
+                <span class="stat-label">Page status</span>
+                <span class="stat-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m9 12 2 2 4-5"/></svg></span>
+              </div>
+              <p class="stat-value stat-value-status" id="stat-status">Draft</p>
+              <p class="stat-meta" id="stat-status-meta">Only you can see it</p>
+            </div>
+          </div>
+
+          <div class="overview-grid">
+            <div class="card overview-main-card">
+              <div class="card-header-row">
+                <div>
+                  <h2 class="card-title">Your page</h2>
+                  <p class="card-subtitle">A quick summary of your public profile.</p>
+                </div>
+                <button class="btn btn-primary btn-sm" id="overview-add-link-btn">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                  <span>Add link</span>
+                </button>
+              </div>
+              <div class="page-summary">
+                <div class="page-summary-profile">
+                  <div class="page-summary-avatar" id="overview-avatar"><span id="overview-avatar-initial">L</span></div>
+                  <div class="page-summary-meta">
+                    <p class="page-summary-name" id="overview-name">Your name</p>
+                    <p class="page-summary-handle" id="overview-handle">@username</p>
+                    <p class="page-summary-bio" id="overview-bio">Add a short bio to tell people what you do.</p>
+                  </div>
+                </div>
+                <div class="page-summary-link-row">
+                  <div class="page-summary-link-label">Your public link</div>
+                  <div class="page-summary-link-box">
+                    <span class="page-summary-link-url" id="overview-public-url">linkloom.app/username</span>
+                    <button class="btn btn-ghost btn-sm" id="copy-link-btn" type="button">
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                      <span>Copy</span>
+                    </button>
+                  </div>
+                </div>
+                <div class="page-summary-actions">
+                  <div class="publish-toggle-row">
+                    <div>
+                      <p class="publish-toggle-label">Publish your page</p>
+                      <p class="publish-toggle-hint" id="publish-hint">When published, anyone with your link can see your page.</p>
+                    </div>
+                    <label class="toggle" aria-label="Publish your page">
+                      <input type="checkbox" id="publish-toggle" />
+                      <span class="toggle-ui"></span>
+                    </label>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card overview-preview-card">
+              <div class="card-header-row">
+                <div>
+                  <h2 class="card-title">Live preview</h2>
+                  <p class="card-subtitle">How your page looks to visitors.</p>
+                </div>
+              </div>
+              <div class="preview-frame-wrap">
+                <div class="phone-preview" id="overview-preview">
+                  <div class="phone-preview-inner" id="overview-preview-inner">
+                    <!-- rendered by JS -->
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+        <!-- LINKS -->
+        <section class="dash-view" id="view-links">
+          <div class="view-header">
+            <div>
+              <p class="view-eyebrow">Manage</p>
+              <h2 class="view-title">Your links</h2>
+              <p class="view-subtitle">Add, edit, reorder, and choose which links appear on your page.</p>
+            </div>
+            <button class="btn btn-primary" id="add-link-btn">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+              <span>Add a link</span>
+            </button>
+          </div>
+
+          <div class="card links-card">
+            <div class="links-card-top">
+              <p class="links-card-note" id="links-count-note">0 links</p>
+              <p class="links-card-hint">Tip: drag a link to reorder it.</p>
+            </div>
+            <div class="links-list" id="links-list" aria-live="polite">
+              <!-- rendered by JS -->
+            </div>
+            <div class="links-empty empty-state" id="links-empty" style="display:none;">
+              <div class="empty-icon" aria-hidden="true">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+              </div>
+              <h3>No links yet</h3>
+              <p>Add your first link and it will show up on your public page.</p>
+              <div style="margin-top:20px;">
+                <button class="btn btn-primary" id="add-link-btn-empty">Add your first link</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- PROFILE -->
+        <section class="dash-view" id="view-profile">
+          <div class="view-header">
+            <div>
+              <p class="view-eyebrow">Personalise</p>
+              <h2 class="view-title">Your profile</h2>
+              <p class="view-subtitle">This is what people see when they open your page.</p>
+            </div>
+          </div>
+
+          <div class="profile-edit-grid">
+            <div class="card profile-form-card">
+              <form id="profile-form" class="profile-form" novalidate>
+                <div class="profile-avatar-row">
+                  <div class="profile-avatar-preview" id="profile-avatar-preview"><span id="profile-avatar-initial">L</span></div>
+                  <div class="profile-avatar-actions">
+                    <p class="profile-avatar-label">Profile photo</p>
+                    <p class="profile-avatar-hint">JPG, PNG, WEBP or GIF. Max 2 MB.</p>
+                    <div class="profile-avatar-buttons">
+                      <label class="btn btn-secondary btn-sm" for="avatar-input">
+                        <span>Upload photo</span>
+                      </label>
+                      <input type="file" id="avatar-input" accept="image/png,image/jpeg,image/webp,image/gif" class="sr-only" />
+                      <button type="button" class="btn btn-ghost btn-sm" id="remove-avatar-btn">Remove</button>
+                    </div>
+                    <p class="field-error" id="avatar-error"></p>
+                  </div>
+                </div>
+
+                <div class="form-divider"></div>
+
+                <div class="field">
+                  <label class="field-label" for="profile-displayName">Display name</label>
+                  <input class="input" type="text" id="profile-displayName" name="displayName" maxlength="60" placeholder="Your name" required />
+                  <p class="field-error" id="profile-displayName-error"></p>
+                </div>
+
+                <div class="field">
+                  <label class="field-label" for="profile-username">Username</label>
+                  <div class="input-wrap">
+                    <span class="input-prefix" aria-hidden="true">@</span>
+                    <input class="input has-prefix" type="text" id="profile-username" name="username" minlength="3" maxlength="30" placeholder="yourname" required />
+                  </div>
+                  <p class="field-hint">Your page link: <span id="profile-url-preview" class="profile-url-preview">linkloom.app/yourname</span> <span id="profile-username-status" class="username-status" aria-live="polite"></span></p>
+                  <p class="field-error" id="profile-username-error"></p>
+                </div>
+
+                <div class="field">
+                  <div class="field-label-row">
+                    <label class="field-label" for="profile-bio">Bio</label>
+                    <span class="char-count" id="bio-char-count">0 / 160</span>
+                  </div>
+                  <textarea class="input" id="profile-bio" name="bio" maxlength="160" rows="4" placeholder="A short line about you or what you do."></textarea>
+                  <p class="field-error" id="profile-bio-error"></p>
+                </div>
+
+                <div class="form-divider"></div>
+
+                <div class="form-actions">
+                  <p class="form-actions-note" id="profile-save-note" aria-live="polite"></p>
+                  <button type="submit" class="btn btn-primary" id="profile-save-btn">
+                    <span class="btn-label">Save changes</span>
+                  </button>
+                </div>
+              </form>
+            </div>
+
+            <div class="card profile-preview-card">
+              <div class="card-header-row">
+                <div>
+                  <h2 class="card-title">Preview</h2>
+                  <p class="card-subtitle">A live look at your public page.</p>
+                </div>
+              </div>
+              <div class="preview-frame-wrap">
+                <div class="phone-preview" id="profile-preview">
+                  <div class="phone-preview-inner" id="profile-preview-inner">
+                    <!-- rendered by JS -->
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- APPEARANCE -->
+        <section class="dash-view" id="view-appearance">
+          <div class="view-header">
+            <div>
+              <p class="view-eyebrow">Customise</p>
+              <h2 class="view-title">Appearance</h2>
+              <p class="view-subtitle">Choose how Linkloom looks for you, and pick a theme for your public page.</p>
+            </div>
+          </div>
+
+          <div class="appearance-grid">
+            <div class="card appearance-card">
+              <div class="card-header-row">
+                <div>
+                  <h2 class="card-title">Dashboard theme</h2>
+                  <p class="card-subtitle">This changes how the app looks for you.</p>
+                </div>
+              </div>
+
+              <div class="appearance-block">
+                <p class="appearance-block-label">Colour mode</p>
+                <div class="mode-options" id="mode-options">
+                  <label class="mode-option">
+                    <input type="radio" name="colorMode" value="light" />
+                    <span class="mode-option-ui">
+                      <span class="mode-option-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M4.22 4.22l1.77 1.77M17.01 17.01l1.77 1.77M2.5 12H5M19 12h2.5M4.22 19.78l1.77-1.77M17.01 6.99l1.77-1.77"/></svg></span>
+                      <span class="mode-option-label">Light</span>
+                    </span>
+                  </label>
+                  <label class="mode-option">
+                    <input type="radio" name="colorMode" value="dark" />
+                    <span class="mode-option-ui">
+                      <span class="mode-option-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3c.2 0 .4 0 .6.02A7 7 0 0 0 21 12.17c0 .21 0 .42-.01.62Z"/></svg></span>
+                      <span class="mode-option-label">Dark</span>
+                    </span>
+                  </label>
+                  <label class="mode-option">
+                    <input type="radio" name="colorMode" value="system" />
+                    <span class="mode-option-ui">
+                      <span class="mode-option-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8"/></svg></span>
+                      <span class="mode-option-label">System</span>
+                    </span>
+                  </label>
+                </div>
+              </div>
+
+              <div class="appearance-divider"></div>
+
+              <div class="appearance-block">
+                <p class="appearance-block-label">Accent colour</p>
+                <p class="appearance-block-hint">Used for buttons, highlights, and small details.</p>
+                <div class="accent-options" id="accent-options">
+                  <button type="button" class="accent-swatch" data-accent="sage" style="--swatch:#5f7a6a" aria-label="Sage accent" aria-pressed="false"><span class="accent-swatch-dot"></span><span class="accent-swatch-name">Sage</span></button>
+                  <button type="button" class="accent-swatch" data-accent="slate" style="--swatch:#5f6f82" aria-label="Slate accent" aria-pressed="false"><span class="accent-swatch-dot"></span><span class="accent-swatch-name">Slate</span></button>
+                  <button type="button" class="accent-swatch" data-accent="dusk" style="--swatch:#7a6a86" aria-label="Dusk accent" aria-pressed="false"><span class="accent-swatch-dot"></span><span class="accent-swatch-name">Dusk</span></button>
+                  <button type="button" class="accent-swatch" data-accent="sand" style="--swatch:#8a7662" aria-label="Sand accent" aria-pressed="false"><span class="accent-swatch-dot"></span><span class="accent-swatch-name">Sand</span></button>
+                  <button type="button" class="accent-swatch" data-accent="ocean" style="--swatch:#567a86" aria-label="Ocean accent" aria-pressed="false"><span class="accent-swatch-dot"></span><span class="accent-swatch-name">Ocean</span></button>
+                  <button type="button" class="accent-swatch" data-accent="forest" style="--swatch:#4f7a63" aria-label="Forest accent" aria-pressed="false"><span class="accent-swatch-dot"></span><span class="accent-swatch-name">Forest</span></button>
+                  <button type="button" class="accent-swatch" data-accent="rose" style="--swatch:#9a6f73" aria-label="Rose accent" aria-pressed="false"><span class="accent-swatch-dot"></span><span class="accent-swatch-name">Rose</span></button>
+                  <button type="button" class="accent-swatch" data-accent="terracotta" style="--swatch:#b06a5a" aria-label="Terracotta accent" aria-pressed="false"><span class="accent-swatch-dot"></span><span class="accent-swatch-name">Terracotta</span></button>
+                </div>
+              </div>
+            </div>
+
+            <div class="card appearance-card">
+              <div class="card-header-row">
+                <div>
+                  <h2 class="card-title">Public page theme</h2>
+                  <p class="card-subtitle">This is the look visitors see on your public profile.</p>
+                </div>
+                <span class="badge" id="profile-theme-saved-badge">Saved</span>
+              </div>
+
+              <div class="appearance-block">
+                <div class="profile-theme-grid" id="profile-theme-grid">
+                  <!-- rendered by JS -->
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+        <!-- SETTINGS -->
+        <section class="dash-view" id="view-settings">
+          <div class="view-header">
+            <div>
+              <p class="view-eyebrow">Account</p>
+              <h2 class="view-title">Settings</h2>
+              <p class="view-subtitle">Manage your account details and session.</p>
+            </div>
+          </div>
+
+          <div class="settings-grid">
+            <div class="card settings-card">
+              <div class="card-header-row">
+                <div>
+                  <h2 class="card-title">Account details</h2>
+                  <p class="card-subtitle">Your basic account information.</p>
+                </div>
+              </div>
+              <div class="settings-list">
+                <div class="settings-row">
+                  <span class="settings-row-label">Email</span>
+                  <span class="settings-row-value" id="settings-email">—</span>
+                </div>
+                <div class="settings-row">
+                  <span class="settings-row-label">Username</span>
+                  <span class="settings-row-value" id="settings-username">—</span>
+                </div>
+                <div class="settings-row">
+                  <span class="settings-row-label">Member since</span>
+                  <span class="settings-row-value" id="settings-created">—</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="card settings-card">
+              <div class="card-header-row">
+                <div>
+                  <h2 class="card-title">Your public page</h2>
+                  <p class="card-subtitle">Share this link so people can find you.</p>
+                </div>
+              </div>
+              <div class="settings-public-link">
+                <div class="page-summary-link-box">
+                  <span class="page-summary-link-url" id="settings-public-url">linkloom.app/username</span>
+                  <button class="btn btn-ghost btn-sm" id="copy-link-btn-settings" type="button">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                    <span>Copy</span>
+                  </button>
+                </div>
+                <div class="settings-public-actions">
+                  <a class="btn btn-secondary btn-sm" id="settings-view-page" href="#" target="_blank" rel="noopener noreferrer">Open public page</a>
+                </div>
+              </div>
+            </div>
+
+            <div class="card settings-card settings-card-danger">
+              <div class="card-header-row">
+                <div>
+                  <h2 class="card-title">Session</h2>
+                  <p class="card-subtitle">Log out of Linkloom on this device.</p>
+                </div>
+              </div>
+              <div class="settings-session-row">
+                <p class="settings-session-note">You'll need your email and password to log back in.</p>
+                <button class="btn btn-secondary" id="logout-btn-settings">Log out</button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- Link modal -->
+  <div class="modal-backdrop" id="link-modal" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="link-modal-title">
+      <div class="modal-header">
+        <div>
+          <h2 id="link-modal-title">Add a link</h2>
+          <p id="link-modal-sub">Add something you want to share on your page.</p>
+        </div>
+        <button class="btn-icon" id="link-modal-close" aria-label="Close">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+      <form id="link-form" class="modal-body" novalidate>
+        <input type="hidden" id="link-id" />
+        <div class="field">
+          <label class="field-label" for="link-title">Title</label>
+          <input class="input" type="text" id="link-title" placeholder="e.g. My portfolio" maxlength="80" required />
+          <p class="field-error" id="link-title-error"></p>
+        </div>
+        <div class="field">
+          <label class="field-label" for="link-url">URL</label>
+          <input class="input" type="url" id="link-url" placeholder="https://example.com" required />
+          <p class="field-hint">Use a full link starting with https://</p>
+          <p class="field-error" id="link-url-error"></p>
+        </div>
+        <div class="field">
+          <label class="field-label" for="link-icon">Icon (optional)</label>
+          <select class="input" id="link-icon">
+            <option value="">No icon</option>
+            <option value="website">Website</option>
+            <option value="instagram">Instagram</option>
+            <option value="x">X (Twitter)</option>
+            <option value="youtube">YouTube</option>
+            <option value="github">GitHub</option>
+            <option value="linkedin">LinkedIn</option>
+            <option value="tiktok">TikTok</option>
+            <option value="email">Email</option>
+            <option value="spotify">Spotify</option>
+            <option value="whatsapp">WhatsApp</option>
+          </select>
+        </div>
+        <div class="field">
+          <label class="toggle">
+            <input type="checkbox" id="link-enabled" checked />
+            <span class="toggle-ui"></span>
+            <span class="toggle-label">Show this link on my page</span>
+          </label>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" id="link-modal-cancel">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="link-save-btn"><span class="btn-label">Save link</span></button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Confirm modal -->
+  <div class="modal-backdrop" id="confirm-modal" aria-hidden="true">
+    <div class="modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="confirm-modal-title">
+      <div class="modal-header">
+        <div>
+          <h2 id="confirm-modal-title">Are you sure?</h2>
+          <p id="confirm-modal-message">This action cannot be undone.</p>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" id="confirm-cancel">Cancel</button>
+        <button type="button" class="btn btn-danger" id="confirm-ok">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-viewport" id="toast-viewport" aria-live="polite" aria-atomic="true"></div>
+
+  <script src="/public/js/theme.js"></script>
+  <script src="/public/js/dashboard.js"></script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 240 240" role="img" aria-label="Linkloom">
+  <rect width="240" height="240" rx="48" fill="#e8eeea"/>
+  <circle cx="88" cy="88" r="24" fill="#5f7a6a"/>
+  <circle cx="152" cy="88" r="24" fill="#5f7a6a" opacity="0.55"/>
+  <circle cx="120" cy="156" r="24" fill="#5f7a6a" opacity="0.8"/>
+  <path d="M100 104l14 36M140 104l-14 36" stroke="#5f7a6a" stroke-width="8" stroke-linecap="round"/>
+</svg>

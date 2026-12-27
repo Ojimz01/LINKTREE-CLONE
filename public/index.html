@@ -1,0 +1,389 @@
+﻿<!doctype html>
+<html lang="en" data-accent="sage" data-color-scheme="light">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="icon" href="/public/favicon.svg" type="image/svg+xml" />
+  <title>Linkloom — One link for everything you share</title>
+  <meta name="description" content="Linkloom is a clean, personal link-in-bio page for your work, socials, and projects. Build yours in minutes and share one beautiful link everywhere." />
+  <meta property="og:title" content="Linkloom — One link for everything you share" />
+  <meta property="og:description" content="A clean, personal link-in-bio page for your work, socials, and projects." />
+  <meta property="og:type" content="website" />
+  <meta name="theme-color" content="#5f7a6a" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/public/css/base.css" />
+  <link rel="stylesheet" href="/public/css/landing.css" />
+</head>
+<body>
+  <!-- Header -->
+  <header class="site-header" id="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="/" aria-label="Linkloom home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="7" cy="7" r="2.5" fill="currentColor"/>
+            <circle cx="17" cy="7" r="2.5" fill="currentColor" opacity="0.55"/>
+            <circle cx="12" cy="17" r="2.5" fill="currentColor" opacity="0.8"/>
+            <path d="M8.8 8.6l2.1 5.2M15.2 8.6l-2.1 5.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+        </span>
+        <span class="brand-name">Linkloom</span>
+      </a>
+
+      <button class="mobile-nav-toggle" id="mobile-nav-toggle" aria-label="Open menu" aria-controls="main-nav" aria-expanded="false">
+        <span></span><span></span>
+      </button>
+
+      <nav class="main-nav" id="main-nav" aria-label="Primary">
+        <ul class="nav-links">
+          <li><a class="nav-link" href="#how-it-works">How it works</a></li>
+          <li><a class="nav-link" href="#features">Features</a></li>
+          <li><a class="nav-link" href="#preview">Preview</a></li>
+        </ul>
+        <div class="nav-actions">
+          <button class="theme-toggle-btn" id="landing-theme-toggle" type="button" aria-label="Switch to dark mode" title="Toggle theme">
+            <svg class="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M4.22 4.22l1.77 1.77M17.01 17.01l1.77 1.77M2.5 12H5M19 12h2.5M4.22 19.78l1.77-1.77M17.01 6.99l1.77-1.77"/></svg>
+            <svg class="icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3c.2 0 .4 0 .6.02A7 7 0 0 0 21 12.17c0 .21 0 .42-.01.62Z"/></svg>
+          </button>
+          <a class="btn btn-ghost" href="/login">Log in</a>
+          <a class="btn btn-primary" href="/register">Create your page</a>
+        </div>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero -->
+    <section class="hero" id="hero">
+      <div class="container hero-inner">
+        <div class="hero-copy">
+          <p class="eyebrow hero-eyebrow">
+            <span class="eyebrow-line" aria-hidden="true"></span>
+            <span>Your corner of the internet</span>
+          </p>
+          <h1 class="hero-title">One link for <span class="serif-italic">everything</span> you share.</h1>
+          <p class="hero-lead">Linkloom gives you a calm, beautiful page for the work, socials, and projects that matter most. Make it yours in minutes, then share a single link everywhere.</p>
+          <div class="hero-actions">
+            <a class="btn btn-primary btn-lg" href="/register">Claim your link</a>
+            <a class="btn btn-secondary btn-lg" href="#how-it-works">See how it works</a>
+          </div>
+          <div class="hero-proof">
+            <div class="proof-avatars" aria-hidden="true">
+              <span class="proof-avatar" style="background:#dce7e1; color:#5f7a6a;">A</span>
+              <span class="proof-avatar" style="background:#e6e0ea; color:#7a6a86;">J</span>
+              <span class="proof-avatar" style="background:#ece6dd; color:#8a7662;">M</span>
+            </div>
+            <p class="proof-text">A home for creators, makers, and small businesses.</p>
+          </div>
+        </div>
+
+        <div class="hero-visual" aria-label="Preview of a Linkloom profile">
+          <div class="hero-mockup">
+            <div class="mockup-browser">
+              <div class="mockup-browser-bar">
+                <div class="mockup-dots" aria-hidden="true"><span></span><span></span><span></span></div>
+                <div class="mockup-address">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" style="vertical-align:-2px; margin-right:6px; opacity:.7;"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3"/></svg>
+                  linkloom.app/<span class="mockup-address-name">alex</span>
+                </div>
+              </div>
+              <div class="mockup-browser-body">
+                <div class="mockup-profile">
+                  <div class="mockup-avatar">
+                    <img src="https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=200&h=200&fit=crop&crop=face&auto=format&q=70" alt="" width="84" height="84" />
+                  </div>
+                  <p class="mockup-name">Alex Morgan</p>
+                  <p class="mockup-handle">@alex</p>
+                  <p class="mockup-bio">Designer &amp; maker. Building thoughtful things for the web.</p>
+                  <div class="mockup-links">
+                    <a class="mockup-link" href="#" tabindex="-1" aria-hidden="true">
+                      <span class="mockup-link-icon">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a15 15 0 0 1 0 18 15 15 0 0 1 0-18Z"/></svg>
+                      </span>
+                      <span class="mockup-link-label">My portfolio</span>
+                      <span class="mockup-link-arrow"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M7 17 17 7M7 7h10v10"/></svg></span>
+                    </a>
+                    <a class="mockup-link" href="#" tabindex="-1" aria-hidden="true">
+                      <span class="mockup-link-icon">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z"/><path d="M4 8l8 6 8-6"/></svg>
+                      </span>
+                      <span class="mockup-link-label">Weekly newsletter</span>
+                      <span class="mockup-link-arrow"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M7 17 17 7M7 7h10v10"/></svg></span>
+                    </a>
+                    <a class="mockup-link" href="#" tabindex="-1" aria-hidden="true">
+                      <span class="mockup-link-icon">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 10l-4 4-2-2"/><rect x="3" y="4" width="18" height="16" rx="2"/></svg>
+                      </span>
+                      <span class="mockup-link-label">Latest project</span>
+                      <span class="mockup-link-arrow"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M7 17 17 7M7 7h10v10"/></svg></span>
+                    </a>
+                    <a class="mockup-link" href="#" tabindex="-1" aria-hidden="true">
+                      <span class="mockup-link-icon">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+                      </span>
+                      <span class="mockup-link-label">Follow on X</span>
+                      <span class="mockup-link-arrow"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M7 17 17 7M7 7h10v10"/></svg></span>
+                    </a>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="mockup-float mockup-float-a" aria-hidden="true">
+              <span class="float-dot"></span>
+              <span>Your page is live</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <a class="hero-scroll" href="#how-it-works" aria-label="Scroll to learn more">
+        <span>Scroll</span>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg>
+      </a>
+    </section>
+    <!-- Social proof / ethos strip -->
+    <div class="ethos-strip">
+      <div class="container ethos-inner">
+        <p class="ethos-label">Made for people who make things</p>
+        <div class="ethos-items" aria-label="Who Linkloom is for">
+          <span class="ethos-item">Creators</span>
+          <span class="ethos-sep" aria-hidden="true"></span>
+          <span class="ethos-item">Designers</span>
+          <span class="ethos-sep" aria-hidden="true"></span>
+          <span class="ethos-item">Developers</span>
+          <span class="ethos-sep" aria-hidden="true"></span>
+          <span class="ethos-item">Small businesses</span>
+          <span class="ethos-sep" aria-hidden="true"></span>
+          <span class="ethos-item">Anyone with something to share</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- How it works -->
+    <section class="section section-how" id="how-it-works">
+      <div class="container">
+        <div class="section-heading section-heading-split">
+          <div>
+            <p class="eyebrow"><span class="eyebrow-line" aria-hidden="true"></span><span>How it works</span></p>
+            <h2 class="section-title">Simple to set up.<br /><span class="serif-italic">Lovely to share.</span></h2>
+          </div>
+          <p class="section-lead">No clutter, no complicated setup. Just a page that feels like you.</p>
+        </div>
+
+        <div class="steps-grid">
+          <article class="step-card reveal">
+            <div class="step-top">
+              <span class="step-num">01</span>
+              <div class="step-icon" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21a8 8 0 0 0-16 0"/><circle cx="12" cy="7" r="4"/></svg>
+              </div>
+            </div>
+            <h3 class="step-title">Claim your name</h3>
+            <p class="step-text">Pick a username that’s yours. It becomes your personal link, ready to share anywhere.</p>
+          </article>
+
+          <article class="step-card reveal">
+            <div class="step-top">
+              <span class="step-num">02</span>
+              <div class="step-icon" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+              </div>
+            </div>
+            <h3 class="step-title">Add your links</h3>
+            <p class="step-text">Bring together your website, socials, shop, and projects. Reorder them anytime.</p>
+          </article>
+
+          <article class="step-card reveal">
+            <div class="step-top">
+              <span class="step-num">03</span>
+              <div class="step-icon" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7"/><path d="M16 6l-4-4-4 4"/><path d="M12 2v14"/></svg>
+              </div>
+            </div>
+            <h3 class="step-title">Share it everywhere</h3>
+            <p class="step-text">Put one link in your bio and let people find everything you care about in one place.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Features / crafted details -->
+    <section class="section section-features" id="features">
+      <div class="container">
+        <div class="feature-row">
+          <div class="feature-copy reveal">
+            <p class="eyebrow"><span class="eyebrow-line" aria-hidden="true"></span><span>Thoughtfully made</span></p>
+            <h2 class="section-title">A page that feels <span class="serif-italic">considered.</span></h2>
+            <p class="section-lead section-lead-left">Every detail is designed to be clear, calm, and easy to use — for you and for the people visiting your page.</p>
+            <ul class="feature-list">
+              <li class="feature-list-item">
+                <span class="feature-list-icon" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+                </span>
+                <div>
+                  <span class="feature-list-title">Beautiful themes</span>
+                  <span class="feature-list-text">Choose a look that suits you, from soft and light to rich and dark.</span>
+                </div>
+              </li>
+              <li class="feature-list-item">
+                <span class="feature-list-icon" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+                </span>
+                <div>
+                  <span class="feature-list-title">Effortless to manage</span>
+                  <span class="feature-list-text">Add, edit, hide, and reorder links in a dashboard that stays out of your way.</span>
+                </div>
+              </li>
+              <li class="feature-list-item">
+                <span class="feature-list-icon" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+                </span>
+                <div>
+                  <span class="feature-list-title">Made for phones first</span>
+                  <span class="feature-list-text">Your page looks great where people actually open it — on their phones.</span>
+                </div>
+              </li>
+            </ul>
+          </div>
+
+          <div class="feature-visual reveal" id="preview">
+            <div class="feature-visual-card">
+              <div class="feature-visual-top">
+                <span class="feature-visual-label">Your dashboard</span>
+                <span class="feature-visual-pill">Live preview</span>
+              </div>
+              <div class="dashboard-mock">
+                <div class="dashboard-mock-sidebar">
+                  <div class="dm-nav-item dm-nav-item-active"><span class="dm-nav-dot"></span>Links</div>
+                  <div class="dm-nav-item"><span class="dm-nav-dot"></span>Profile</div>
+                  <div class="dm-nav-item"><span class="dm-nav-dot"></span>Appearance</div>
+                </div>
+                <div class="dashboard-mock-main">
+                  <div class="dm-header">
+                    <div>
+                      <div class="dm-title">Your links</div>
+                      <div class="dm-sub">3 links, all visible</div>
+                    </div>
+                    <div class="dm-add-btn">+ Add link</div>
+                  </div>
+                  <div class="dm-link-row">
+                    <div class="dm-grip" aria-hidden="true"><span></span><span></span></div>
+                    <div class="dm-link-body">
+                      <div class="dm-link-title">My portfolio</div>
+                      <div class="dm-link-url">alexmorgan.design</div>
+                    </div>
+                    <div class="dm-toggle dm-toggle-on"><span></span></div>
+                  </div>
+                  <div class="dm-link-row">
+                    <div class="dm-grip" aria-hidden="true"><span></span><span></span></div>
+                    <div class="dm-link-body">
+                      <div class="dm-link-title">Weekly newsletter</div>
+                      <div class="dm-link-url">newsletter.alex.design</div>
+                    </div>
+                    <div class="dm-toggle dm-toggle-on"><span></span></div>
+                  </div>
+                  <div class="dm-link-row">
+                    <div class="dm-grip" aria-hidden="true"><span></span><span></span></div>
+                    <div class="dm-link-body">
+                      <div class="dm-link-title">Latest project</div>
+                      <div class="dm-link-url">github.com/alexmorgan</div>
+                    </div>
+                    <div class="dm-toggle dm-toggle-on"><span></span></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Personal note / trust section -->
+    <section class="section section-note">
+      <div class="container note-inner">
+        <div class="note-card reveal">
+          <div class="note-decoration" aria-hidden="true">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none"><path d="M10 11c-1.5 0-2.5-1-2.5-2.5S8.5 6 10 6c.3 0 .5 0 .8.1C10.3 4.3 8.8 3 7 3 4.8 3 3 4.8 3 7c0 3.5 2.5 7 7 10 4.5-3 7-6.5 7-10 0-2.2-1.8-4-4-4-1.8 0-3.3 1.3-3.8 3.1.3-.1.5-.1.8-.1 1.5 0 2.5 1 2.5 2.5S11.5 11 10 11Z" fill="currentColor" opacity=".18"/></svg>
+          </div>
+          <p class="eyebrow eyebrow-center"><span class="eyebrow-line" aria-hidden="true"></span><span>A small note</span><span class="eyebrow-line" aria-hidden="true"></span></p>
+          <h2 class="note-title">Your work deserves a <span class="serif-italic">proper home.</span></h2>
+          <p class="note-text">Social profiles come and go. A page that’s yours gives people one dependable place to find you — your projects, your writing, your shop, your next thing. Keep it simple. Make it feel like you.</p>
+          <div class="note-signature">
+            <span class="note-signature-mark" aria-hidden="true"></span>
+            <span class="note-signature-text">Built with care, for people who care about what they make.</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Final CTA -->
+    <section class="section section-cta" id="get-started">
+      <div class="container cta-inner">
+        <div class="cta-copy reveal">
+          <p class="eyebrow"><span class="eyebrow-line" aria-hidden="true"></span><span>Ready when you are</span></p>
+          <h2 class="section-title">Make a little space <span class="serif-italic">for yourself.</span></h2>
+          <p class="section-lead section-lead-left">Claim your link, add the things you want to share, and put it out into the world.</p>
+          <div class="cta-actions">
+            <a class="btn btn-primary btn-lg" href="/register">Create your free page</a>
+            <p class="cta-note">Free to use. No credit card needed.</p>
+          </div>
+        </div>
+        <div class="cta-aside reveal" aria-hidden="true">
+          <div class="cta-link-preview">
+            <span class="cta-link-label">Your link could be</span>
+            <div class="cta-link-url">
+              <span class="cta-link-domain">linkloom.app/</span><span class="cta-link-name" id="cta-name-rotator">yourname</span>
+              <span class="cta-link-cursor"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand-col">
+        <a class="brand" href="/" aria-label="Linkloom home">
+          <span class="brand-mark" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <circle cx="7" cy="7" r="2.5" fill="currentColor"/>
+              <circle cx="17" cy="7" r="2.5" fill="currentColor" opacity="0.55"/>
+              <circle cx="12" cy="17" r="2.5" fill="currentColor" opacity="0.8"/>
+              <path d="M8.8 8.6l2.1 5.2M15.2 8.6l-2.1 5.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+            </svg>
+          </span>
+          <span class="brand-name">Linkloom</span>
+        </a>
+        <p class="footer-tagline">One link for everything you share.</p>
+      </div>
+      <div class="footer-nav-cols">
+        <div class="footer-nav-col">
+          <p class="footer-nav-label">Product</p>
+          <ul>
+            <li><a href="#how-it-works">How it works</a></li>
+            <li><a href="#features">Features</a></li>
+            <li><a href="/register">Create a page</a></li>
+          </ul>
+        </div>
+        <div class="footer-nav-col">
+          <p class="footer-nav-label">Account</p>
+          <ul>
+            <li><a href="/login">Log in</a></li>
+            <li><a href="/register">Sign up</a></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="container footer-bottom">
+      <p class="footer-copy">&copy; <span id="footer-year"></span> Linkloom. Made with care.</p>
+      <p class="footer-note-small">A personal link-in-bio page, beautifully simple.</p>
+    </div>
+  </footer>
+
+  <script src="/public/js/theme.js"></script>
+  <script src="/public/js/landing.js"></script>
+</body>
+</html>
