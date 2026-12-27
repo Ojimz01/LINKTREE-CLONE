@@ -5,11 +5,11 @@ function requireAuth(req, res, next) {
   return res.status(401).json({ error: 'Authentication required.' });
 }
 
-function getCurrentUser(userId) {
+async function getCurrentUser(userId) {
   return db.prepare(`
-    SELECT u.id, u.email, u.created_at as createdAt,
-           p.id as profileId, p.username, p.display_name as displayName, p.bio,
-           p.avatar_url as avatarUrl, p.theme, p.published
+    SELECT u.id, u.email, u.created_at as "createdAt",
+           p.id as "profileId", p.username, p.display_name as "displayName", p.bio,
+           p.avatar_url as "avatarUrl", p.theme, p.published
     FROM users u
     LEFT JOIN profiles p ON p.user_id = u.id
     WHERE u.id = ?

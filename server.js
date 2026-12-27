@@ -8,9 +8,12 @@ const { rateLimit } = require('express-rate-limit');
 const bcrypt = require('bcryptjs');
 const multer = require('multer');
 const { v4: uuidv4 } = require('uuid');
+const { put, del } = require('@vercel/blob');
 
 const db = require('./src/db');
 const SqliteSessionStore = require('./src/session-store');
+const PostgresSessionStore = require('./src/postgres-session-store');
+const PostgresRateLimitStore = require('./src/postgres-rate-limit-store');
 const { requireAuth, getCurrentUser, sanitizeUser } = require('./src/auth');
 const {
   registerSchema,
@@ -27,6 +30,7 @@ const app = express();
 const PORT = Number(process.env.PORT) || 3000;
 const BASE_URL = process.env.BASE_URL || `http://localhost:${PORT}`;
 const IS_PROD = process.env.NODE_ENV === 'production';
+const IS_VERCEL = Boolean(process.env.VERCEL);
 
 if (IS_PROD && (!process.env.SESSION_SECRET || process.env.SESSION_SECRET.length < 32)) {
   throw new Error('SESSION_SECRET must be set to a random value of at least 32 characters in production.');
@@ -58,11 +62,15 @@ app.use('/api', (req, res, next) => {
   next();
 });
 
-const sessionStore = new SqliteSessionStore();
-setInterval(() => sessionStore.clearExpired(), 1000 * 60 * 15).unref();
+app.use((req, res, next) => {
+  db.ready.then(() => next()).catch(next);
+});
+
+const activeSessionStore = db.isPostgres ? new PostgresSessionStore() : new SqliteSessionStore();
+if (!db.isPostgres) setInterval(() => activeSessionStore.clearExpired(), 1000 * 60 * 15).unref();
 
 app.use(session({
-  store: sessionStore,
+  store: activeSessionStore,
   secret: process.env.SESSION_SECRET || 'dev-insecure-secret-change-me',
   resave: false,
   saveUninitialized: false,
@@ -77,6 +85,7 @@ app.use(session({
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 30,
+  ...(db.isPostgres ? { store: new PostgresRateLimitStore() } : {}),
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: 'Too many attempts. Please try again later.' }
@@ -100,14 +109,16 @@ app.use('/uploads', express.static(path.join(__dirname, 'public', 'uploads'), {
 }));
 
 // Uploads
-const avatarStorage = multer.diskStorage({
+const avatarStorage = IS_VERCEL || process.env.BLOB_READ_WRITE_TOKEN
+  ? multer.memoryStorage()
+  : multer.diskStorage({
   destination: (req, file, cb) => cb(null, path.join(__dirname, 'public', 'uploads', 'avatars')),
   filename: (req, file, cb) => {
     const ext = (path.extname(file.originalname || '').toLowerCase() || '.jpg').replace(/[^a-z0-9.]/g, '');
     const safeExt = ['.jpg', '.jpeg', '.png', '.webp', '.gif'].includes(ext) ? ext : '.jpg';
     cb(null, `${Date.now()}-${uuidv4().slice(0, 8)}${safeExt}`);
   }
-});
+  });
 const uploadAvatar = multer({
   storage: avatarStorage,
   limits: { fileSize: 2 * 1024 * 1024 },
@@ -119,12 +130,25 @@ const uploadAvatar = multer({
 });
 
 // Helpers
-function deleteUploadedAvatar(avatarUrl) {
-  if (!avatarUrl || !avatarUrl.startsWith('/uploads/avatars/')) return;
+async function deleteUploadedAvatar(avatarUrl) {
+  if (!avatarUrl) return;
+  if (/^https:\/\//i.test(avatarUrl)) {
+    if (/\.blob\.vercel-storage\.com$/i.test(new URL(avatarUrl).hostname)) {
+      await del(avatarUrl);
+    }
+    return;
+  }
+  if (!avatarUrl.startsWith('/uploads/avatars/')) return;
   const oldPath = path.join(__dirname, 'public', avatarUrl.replace(/^\/+/, ''));
   const dir = path.join(__dirname, 'public', 'uploads', 'avatars');
   if (!oldPath.startsWith(dir + path.sep)) return;
-  try { fs.unlinkSync(oldPath); } catch (_) { /* already gone */ }
+  try { fs.unlinkSync(oldPath); } catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+  }
+}
+function isBlobUrl(avatarUrl) {
+  if (!/^https:\/\//i.test(avatarUrl || '')) return false;
+  return /\.blob\.vercel-storage\.com$/i.test(new URL(avatarUrl).hostname);
 }
 
 function safeJsonParseError(err, req, res, next) { // eslint-disable-line
@@ -135,13 +159,13 @@ function safeJsonParseError(err, req, res, next) { // eslint-disable-line
 }
 app.use(safeJsonParseError);
 
-function getProfileByUserId(userId) {
+async function getProfileByUserId(userId) {
   return db.prepare('SELECT * FROM profiles WHERE user_id = ?').get(userId);
 }
-function getProfileByUsername(username) {
+async function getProfileByUsername(username) {
   return db.prepare('SELECT * FROM profiles WHERE username = ?').get(normalizeUsername(username));
 }
-function getLinksByProfileId(profileId, { includeDisabled = false } = {}) {
+async function getLinksByProfileId(profileId, { includeDisabled = false } = {}) {
   const sql = includeDisabled
     ? 'SELECT * FROM links WHERE profile_id = ? ORDER BY position ASC, created_at ASC'
     : 'SELECT * FROM links WHERE profile_id = ? AND enabled = 1 ORDER BY position ASC, created_at ASC';
@@ -191,13 +215,13 @@ function absoluteUrl(req, urlPath) {
   return new URL(urlPath, base).toString();
 }
 
-function ensureUniqueUsername(desired, excludeUserId = null) {
+async function ensureUniqueUsername(desired, excludeUserId = null) {
   let base = normalizeUsername(desired).replace(/[^a-z0-9_-]/g, '').slice(0, 24) || 'user';
   if (base.length < 3) base = (base + 'user').slice(0, 6);
   let candidate = base;
   let n = 1;
   while (true) {
-    const row = db.prepare('SELECT user_id FROM profiles WHERE username = ?').get(candidate);
+    const row = await db.prepare('SELECT user_id FROM profiles WHERE username = ?').get(candidate);
     if (!row || (excludeUserId && row.user_id === excludeUserId)) return candidate;
     n += 1;
     const suffix = String(n);
@@ -205,82 +229,98 @@ function ensureUniqueUsername(desired, excludeUserId = null) {
   }
 }
 
-function establishAuthenticatedSession(req, userId, callback) {
-  req.session.regenerate((regenerateError) => {
-    if (regenerateError) return callback(regenerateError);
-    req.session.userId = userId;
-    req.session.save(callback);
+function establishAuthenticatedSession(req, userId) {
+  return new Promise((resolve, reject) => {
+    req.session.regenerate((regenerateError) => {
+      if (regenerateError) return reject(regenerateError);
+      req.session.userId = userId;
+      req.session.save((saveError) => saveError ? reject(saveError) : resolve());
+    });
   });
 }
 
 // --- Auth API ---
-app.post('/api/auth/register', authLimiter, (req, res) => {
+app.post('/api/auth/register', authLimiter, async (req, res) => {
+  return registerAccount(req, res);
+});
+
+async function registerAccount(req, res) {
   const parsed = registerSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: formatZodError(parsed.error) });
   const { email, password, username, displayName } = parsed.data;
 
-  const existingEmail = db.prepare('SELECT id FROM users WHERE email = ?').get(email);
+  const existingEmail = await db.prepare('SELECT id FROM users WHERE email = ?').get(email);
   if (existingEmail) return res.status(409).json({ error: 'An account with this email already exists.' });
-  const existingUsername = db.prepare('SELECT id FROM profiles WHERE username = ?').get(username);
+  const existingUsername = await db.prepare('SELECT id FROM profiles WHERE username = ?').get(username);
   if (existingUsername) return res.status(409).json({ error: 'That username is already taken.' });
 
   const userId = uuidv4();
   const profileId = uuidv4();
   const passwordHash = bcrypt.hashSync(password, 12);
 
-  const tx = db.transaction(() => {
-    db.prepare('INSERT INTO users (id, email, password_hash) VALUES (?, ?, ?)').run(userId, email, passwordHash);
-    db.prepare('INSERT INTO profiles (id, user_id, username, display_name) VALUES (?, ?, ?, ?)').run(profileId, userId, username, displayName);
-  });
   try {
-    tx();
+    if (db.isPostgres) {
+      await db.transaction(async (tx) => {
+        await tx.prepare('INSERT INTO users (id, email, password_hash) VALUES (?, ?, ?)').run(userId, email, passwordHash);
+        await tx.prepare('INSERT INTO profiles (id, user_id, username, display_name) VALUES (?, ?, ?, ?)').run(profileId, userId, username, displayName);
+      })();
+    } else {
+      db.transaction(() => {
+        db.prepare('INSERT INTO users (id, email, password_hash) VALUES (?, ?, ?)').run(userId, email, passwordHash);
+        db.prepare('INSERT INTO profiles (id, user_id, username, display_name) VALUES (?, ?, ?, ?)').run(profileId, userId, username, displayName);
+      })();
+    }
   } catch (err) {
-    if (String(err.message).includes('UNIQUE')) {
+    if (err.code === '23505' || String(err.message).includes('UNIQUE')) {
       return res.status(409).json({ error: 'Email or username is already in use.' });
     }
     console.error(err);
     return res.status(500).json({ error: 'Could not create your account. Please try again.' });
   }
 
-  establishAuthenticatedSession(req, userId, (err) => {
-    if (err) {
-      console.error(err);
-      return res.status(500).json({ error: 'Your account was created, but sign-in could not be started. Please log in.' });
-    }
-    const user = sanitizeUser(getCurrentUser(userId));
-    return res.status(201).json({ user });
-  });
-});
+  try {
+    await establishAuthenticatedSession(req, userId);
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ error: 'Your account was created, but sign-in could not be started. Please log in.' });
+  }
+  const user = sanitizeUser(await getCurrentUser(userId));
+  return res.status(201).json({ user });
+}
 
-app.post('/api/auth/login', authLimiter, (req, res) => {
+app.post('/api/auth/login', authLimiter, async (req, res) => {
   const parsed = loginSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: formatZodError(parsed.error) });
   const { email, password } = parsed.data;
 
-  const row = db.prepare('SELECT id, password_hash FROM users WHERE email = ?').get(email);
+  const row = await db.prepare('SELECT id, password_hash FROM users WHERE email = ?').get(email);
   if (!row || !bcrypt.compareSync(password, row.password_hash)) {
     return res.status(401).json({ error: 'Incorrect email or password.' });
   }
-  establishAuthenticatedSession(req, row.id, (err) => {
-    if (err) {
-      console.error(err);
-      return res.status(500).json({ error: 'Could not start your session. Please try again.' });
-    }
-    const user = sanitizeUser(getCurrentUser(row.id));
-    return res.json({ user });
-  });
+  try {
+    await establishAuthenticatedSession(req, row.id);
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ error: 'Could not start your session. Please try again.' });
+  }
+  const user = sanitizeUser(await getCurrentUser(row.id));
+  return res.json({ user });
 });
 
 app.post('/api/auth/logout', (req, res) => {
-  req.session.destroy(() => {
+  req.session.destroy((err) => {
+    if (err) {
+      console.error(err);
+      return res.status(500).json({ error: 'Could not end your session. Please try again.' });
+    }
     res.clearCookie('connect.sid');
     res.json({ ok: true });
   });
 });
 
-app.get('/api/auth/me', (req, res) => {
+app.get('/api/auth/me', async (req, res) => {
   if (!req.session.userId) return res.json({ user: null });
-  const user = sanitizeUser(getCurrentUser(req.session.userId));
+  const user = sanitizeUser(await getCurrentUser(req.session.userId));
   if (!user) {
     req.session.destroy(() => {});
     return res.json({ user: null });
@@ -289,126 +329,180 @@ app.get('/api/auth/me', (req, res) => {
 });
 
 // --- Profile API ---
-app.get('/api/profile', requireAuth, (req, res) => {
-  const profile = getProfileByUserId(req.session.userId);
+app.get('/api/profile', requireAuth, async (req, res) => {
+  const profile = await getProfileByUserId(req.session.userId);
   if (!profile) return res.status(404).json({ error: 'Profile not found.' });
-  const links = getLinksByProfileId(profile.id, { includeDisabled: true });
+  const links = await getLinksByProfileId(profile.id, { includeDisabled: true });
   res.json({ profile: serializeProfile(profile), links: links.map(serializeLink) });
 });
 
-app.put('/api/profile', requireAuth, (req, res) => {
+app.put('/api/profile', requireAuth, async (req, res) => {
   const parsed = profileSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: formatZodError(parsed.error) });
   const { displayName, username, bio, theme, published } = parsed.data;
-  const existing = getProfileByUserId(req.session.userId);
+  const existing = await getProfileByUserId(req.session.userId);
   if (!existing) return res.status(404).json({ error: 'Profile not found.' });
 
-  const conflict = db.prepare('SELECT user_id FROM profiles WHERE username = ?').get(username);
+  const conflict = await db.prepare('SELECT user_id FROM profiles WHERE username = ?').get(username);
   if (conflict && conflict.user_id !== req.session.userId) {
     return res.status(409).json({ error: 'That username is already taken.' });
   }
 
   const nextPublished = typeof published === 'boolean' ? (published ? 1 : 0) : existing.published;
-  db.prepare(`
-    UPDATE profiles
-    SET display_name = ?, username = ?, bio = ?, theme = ?, published = ?, updated_at = datetime('now')
-    WHERE user_id = ?
-  `).run(displayName, username, bio || '', theme, nextPublished, req.session.userId);
+  try {
+    await db.prepare(`
+      UPDATE profiles
+      SET display_name = ?, username = ?, bio = ?, theme = ?, published = ?, updated_at = datetime('now')
+      WHERE user_id = ?
+    `).run(displayName, username, bio || '', theme, nextPublished, req.session.userId);
+  } catch (err) {
+    if (err.code === '23505' || String(err.message).includes('UNIQUE')) {
+      return res.status(409).json({ error: 'That username is already taken.' });
+    }
+    throw err;
+  }
 
-  const profile = getProfileByUserId(req.session.userId);
+  const profile = await getProfileByUserId(req.session.userId);
   res.json({ profile: serializeProfile(profile) });
 });
 
-app.post('/api/profile/avatar', requireAuth, (req, res) => {
-  uploadAvatar.single('avatar')(req, res, (err) => {
-    if (err) {
-      const msg = err.code === 'LIMIT_FILE_SIZE' ? 'Image must be 2 MB or smaller.' : (err.message || 'Upload failed.');
-      return res.status(400).json({ error: msg });
-    }
-    if (!req.file) return res.status(400).json({ error: 'No image file was provided.' });
-    const profile = getProfileByUserId(req.session.userId);
-    if (!profile) return res.status(404).json({ error: 'Profile not found.' });
-
-    // delete old local avatar if it was an uploaded file
-    deleteUploadedAvatar(profile.avatar_url);
-
-    const avatarUrl = `/uploads/avatars/${req.file.filename}`;
-    db.prepare("UPDATE profiles SET avatar_url = ?, updated_at = datetime('now') WHERE user_id = ?").run(avatarUrl, req.session.userId);
-    const updated = getProfileByUserId(req.session.userId);
-    return res.json({ profile: serializeProfile(updated) });
+function receiveAvatar(req, res) {
+  return new Promise((resolve, reject) => {
+    uploadAvatar.single('avatar')(req, res, (err) => err ? reject(err) : resolve());
   });
-});
+}
 
-app.delete('/api/profile/avatar', requireAuth, (req, res) => {
-  const profile = getProfileByUserId(req.session.userId);
+app.post('/api/profile/avatar', requireAuth, async (req, res) => {
+  try {
+    await receiveAvatar(req, res);
+  } catch (err) {
+    const message = err.code === 'LIMIT_FILE_SIZE'
+      ? 'Image must be 2 MB or smaller.'
+      : (err.message || 'Upload failed.');
+    return res.status(400).json({ error: message });
+  }
+  if (!req.file) return res.status(400).json({ error: 'No image file was provided.' });
+  if ((IS_VERCEL || process.env.BLOB_READ_WRITE_TOKEN) && !process.env.BLOB_READ_WRITE_TOKEN) {
+    return res.status(503).json({ error: 'Avatar storage is not configured. Set BLOB_READ_WRITE_TOKEN.' });
+  }
+  const profile = await getProfileByUserId(req.session.userId);
   if (!profile) return res.status(404).json({ error: 'Profile not found.' });
-  deleteUploadedAvatar(profile.avatar_url);
-  db.prepare("UPDATE profiles SET avatar_url = '', updated_at = datetime('now') WHERE user_id = ?").run(req.session.userId);
-  res.json({ profile: serializeProfile(getProfileByUserId(req.session.userId)) });
+
+  let avatarUrl;
+  try {
+    if (req.file.buffer) {
+      const ext = path.extname(req.file.originalname || '').toLowerCase().replace(/[^a-z0-9.]/g, '') || '.jpg';
+      const uploaded = await put(`avatars/${uuidv4()}${ext}`, req.file.buffer, {
+        access: 'public',
+        addRandomSuffix: true,
+        contentType: req.file.mimetype,
+      });
+      avatarUrl = uploaded.url;
+    } else {
+      avatarUrl = `/uploads/avatars/${req.file.filename}`;
+    }
+    await db.prepare("UPDATE profiles SET avatar_url = ?, updated_at = datetime('now') WHERE user_id = ?")
+      .run(avatarUrl, req.session.userId);
+  } catch (err) {
+    if (avatarUrl && /^https:\/\//i.test(avatarUrl)) {
+      try { await del(avatarUrl); } catch (cleanupError) { console.error('Could not clean up an incomplete avatar upload.', cleanupError); }
+    } else if (req.file.path) {
+      try { fs.unlinkSync(req.file.path); } catch (cleanupError) { if (cleanupError.code !== 'ENOENT') console.error(cleanupError); }
+    }
+    throw err;
+  }
+
+  try {
+    await deleteUploadedAvatar(profile.avatar_url);
+  } catch (err) {
+    console.error('Avatar was replaced, but the previous file could not be removed.', err);
+  }
+  return res.json({ profile: serializeProfile(await getProfileByUserId(req.session.userId)) });
 });
 
-app.get('/api/profile/check-username', (req, res) => {
+app.delete('/api/profile/avatar', requireAuth, async (req, res) => {
+  const profile = await getProfileByUserId(req.session.userId);
+  if (!profile) return res.status(404).json({ error: 'Profile not found.' });
+  if (isBlobUrl(profile.avatar_url) && !process.env.BLOB_READ_WRITE_TOKEN) {
+    return res.status(503).json({ error: 'Avatar storage is not configured. Set BLOB_READ_WRITE_TOKEN.' });
+  }
+  await db.prepare("UPDATE profiles SET avatar_url = '', updated_at = datetime('now') WHERE user_id = ?").run(req.session.userId);
+  try {
+    await deleteUploadedAvatar(profile.avatar_url);
+  } catch (err) {
+    console.error('Avatar was removed from the profile, but its file could not be deleted.', err);
+  }
+  res.json({ profile: serializeProfile(await getProfileByUserId(req.session.userId)) });
+});
+
+app.get('/api/profile/check-username', async (req, res) => {
   const username = normalizeUsername(req.query.username);
   if (!username || username.length < 3) return res.json({ available: false, reason: 'Too short' });
   if (!/^[a-z0-9](?:[a-z0-9_-]{1,28}[a-z0-9])$/.test(username)) return res.json({ available: false, reason: 'Invalid format' });
   const { RESERVED_USERNAMES } = require('./src/validation');
   if (RESERVED_USERNAMES.has(username)) return res.json({ available: false, reason: 'Reserved' });
-  const conflict = db.prepare('SELECT user_id FROM profiles WHERE username = ?').get(username);
+  const conflict = await db.prepare('SELECT user_id FROM profiles WHERE username = ?').get(username);
   const available = !conflict || (!!req.session.userId && conflict.user_id === req.session.userId);
   res.json({ available: Boolean(available), ...(available ? {} : { reason: 'Taken' }) });
 });
 
 // --- Links API ---
-app.get('/api/links', requireAuth, (req, res) => {
-  const profile = getProfileByUserId(req.session.userId);
+app.get('/api/links', requireAuth, async (req, res) => {
+  const profile = await getProfileByUserId(req.session.userId);
   if (!profile) return res.status(404).json({ error: 'Profile not found.' });
-  const links = getLinksByProfileId(profile.id, { includeDisabled: true });
+  const links = await getLinksByProfileId(profile.id, { includeDisabled: true });
   res.json({ links: links.map(serializeLink) });
 });
 
-app.post('/api/links', requireAuth, (req, res) => {
+app.post('/api/links', requireAuth, async (req, res) => {
   const parsed = linkSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: formatZodError(parsed.error) });
-  const profile = getProfileByUserId(req.session.userId);
+  const profile = await getProfileByUserId(req.session.userId);
   if (!profile) return res.status(404).json({ error: 'Profile not found.' });
   const { title, url, icon, enabled } = parsed.data;
-  const maxPosRow = db.prepare('SELECT MAX(position) as maxPos FROM links WHERE profile_id = ?').get(profile.id);
-  const position = (maxPosRow?.maxPos ?? -1) + 1;
+  const maxPosRow = await db.prepare('SELECT MAX(position) AS max_pos FROM links WHERE profile_id = ?').get(profile.id);
+  const position = (maxPosRow?.max_pos ?? maxPosRow?.maxPos ?? -1) + 1;
   const id = uuidv4();
-  db.prepare(`
+  await db.prepare(`
     INSERT INTO links (id, profile_id, title, url, icon, position, enabled)
     VALUES (?, ?, ?, ?, ?, ?, ?)
   `).run(id, profile.id, title, url, icon || '', position, enabled === false ? 0 : 1);
-  const link = db.prepare('SELECT * FROM links WHERE id = ?').get(id);
+  const link = await db.prepare('SELECT * FROM links WHERE id = ?').get(id);
   res.status(201).json({ link: serializeLink(link) });
 });
 
-app.put('/api/links/reorder', requireAuth, (req, res) => {
+app.put('/api/links/reorder', requireAuth, async (req, res) => {
   const parsed = reorderSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: formatZodError(parsed.error) });
-  const profile = getProfileByUserId(req.session.userId);
+  const profile = await getProfileByUserId(req.session.userId);
   if (!profile) return res.status(404).json({ error: 'Profile not found.' });
   const { orderedIds } = parsed.data;
-  const existing = getLinksByProfileId(profile.id, { includeDisabled: true });
+  const existing = await getLinksByProfileId(profile.id, { includeDisabled: true });
   const existingIds = new Set(existing.map(l => l.id));
   if (orderedIds.length !== existing.length || !orderedIds.every(id => existingIds.has(id))) {
     return res.status(400).json({ error: 'Reorder payload must include every link exactly once.' });
   }
-  const tx = db.transaction(() => {
-    const stmt = db.prepare("UPDATE links SET position = ?, updated_at = datetime('now') WHERE id = ? AND profile_id = ?");
-    orderedIds.forEach((id, idx) => stmt.run(idx, id, profile.id));
-  });
-  tx();
-  const links = getLinksByProfileId(profile.id, { includeDisabled: true });
+  if (db.isPostgres) {
+    await db.transaction(async (tx) => {
+      const stmt = tx.prepare("UPDATE links SET position = ?, updated_at = datetime('now') WHERE id = ? AND profile_id = ?");
+      for (let idx = 0; idx < orderedIds.length; idx += 1) await stmt.run(idx, orderedIds[idx], profile.id);
+    })();
+  } else {
+    db.transaction(() => {
+      const stmt = db.prepare("UPDATE links SET position = ?, updated_at = datetime('now') WHERE id = ? AND profile_id = ?");
+      orderedIds.forEach((id, idx) => stmt.run(idx, id, profile.id));
+    })();
+  }
+  const links = await getLinksByProfileId(profile.id, { includeDisabled: true });
   res.json({ links: links.map(serializeLink) });
 });
 
-app.put('/api/links/:id', requireAuth, (req, res) => {
+app.put('/api/links/:id', requireAuth, async (req, res) => {
   const parsed = linkUpdateSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: formatZodError(parsed.error) });
-  const profile = getProfileByUserId(req.session.userId);
+  const profile = await getProfileByUserId(req.session.userId);
   if (!profile) return res.status(404).json({ error: 'Profile not found.' });
-  const link = db.prepare('SELECT * FROM links WHERE id = ? AND profile_id = ?').get(req.params.id, profile.id);
+  const link = await db.prepare('SELECT * FROM links WHERE id = ? AND profile_id = ?').get(req.params.id, profile.id);
   if (!link) return res.status(404).json({ error: 'Link not found.' });
 
   const next = {
@@ -421,34 +515,40 @@ app.put('/api/links/:id', requireAuth, (req, res) => {
   const mergedCheck = linkSchema.safeParse({ title: next.title, url: next.url, icon: next.icon, enabled: !!next.enabled });
   if (!mergedCheck.success) return res.status(400).json({ error: formatZodError(mergedCheck.error) });
 
-  db.prepare(`
+  await db.prepare(`
     UPDATE links SET title = ?, url = ?, icon = ?, enabled = ?, updated_at = datetime('now')
     WHERE id = ? AND profile_id = ?
   `).run(mergedCheck.data.title, mergedCheck.data.url, mergedCheck.data.icon || '', mergedCheck.data.enabled ? 1 : 0, link.id, profile.id);
-  const updated = db.prepare('SELECT * FROM links WHERE id = ?').get(link.id);
+  const updated = await db.prepare('SELECT * FROM links WHERE id = ?').get(link.id);
   res.json({ link: serializeLink(updated) });
 });
 
-app.delete('/api/links/:id', requireAuth, (req, res) => {
-  const profile = getProfileByUserId(req.session.userId);
+app.delete('/api/links/:id', requireAuth, async (req, res) => {
+  const profile = await getProfileByUserId(req.session.userId);
   if (!profile) return res.status(404).json({ error: 'Profile not found.' });
-  const info = db.prepare('DELETE FROM links WHERE id = ? AND profile_id = ?').run(req.params.id, profile.id);
+  const info = await db.prepare('DELETE FROM links WHERE id = ? AND profile_id = ?').run(req.params.id, profile.id);
   if (info.changes === 0) return res.status(404).json({ error: 'Link not found.' });
   // compact positions
-  const remaining = getLinksByProfileId(profile.id, { includeDisabled: true });
-  const tx = db.transaction(() => {
-    const stmt = db.prepare('UPDATE links SET position = ? WHERE id = ?');
-    remaining.forEach((l, i) => stmt.run(i, l.id));
-  });
-  tx();
+  const remaining = await getLinksByProfileId(profile.id, { includeDisabled: true });
+  if (db.isPostgres) {
+    await db.transaction(async (tx) => {
+      const stmt = tx.prepare('UPDATE links SET position = ? WHERE id = ?');
+      for (let i = 0; i < remaining.length; i += 1) await stmt.run(i, remaining[i].id);
+    })();
+  } else {
+    db.transaction(() => {
+      const stmt = db.prepare('UPDATE links SET position = ? WHERE id = ?');
+      remaining.forEach((link, index) => stmt.run(index, link.id));
+    })();
+  }
   res.json({ ok: true });
 });
 
 // --- Public profile data (for client-side hydration if needed) ---
-app.get('/api/public/:username', (req, res) => {
-  const profile = getProfileByUsername(req.params.username);
+app.get('/api/public/:username', async (req, res) => {
+  const profile = await getProfileByUsername(req.params.username);
   if (!profile || !profile.published) return res.status(404).json({ error: 'Profile not found.' });
-  const links = getLinksByProfileId(profile.id, { includeDisabled: false });
+  const links = await getLinksByProfileId(profile.id, { includeDisabled: false });
   res.json({
     profile: {
       username: profile.username,
@@ -463,7 +563,8 @@ app.get('/api/public/:username', (req, res) => {
 
 // --- Page routes ---
 function sendPublicFile(res, file) {
-  return res.sendFile(path.join(__dirname, 'public', file));
+  const filePath = path.join(__dirname, 'public', file);
+  return res.sendFile(filePath);
 }
 
 app.get('/', (req, res) => {
@@ -486,6 +587,11 @@ app.get(/^\/dashboard(?:\/.*)?$/, (req, res) => {
   return sendPublicFile(res, 'dashboard.html');
 });
 
+app.use(express.static(path.join(__dirname, 'public'), {
+  etag: true,
+  maxAge: IS_PROD ? '1d' : 0,
+}));
+
 // --- Public profile page (server-rendered for SEO/share metadata) ---
 function renderPublicProfilePage(req, res, profile, links) {
   const theme = ['sage','slate','dusk','sand','ocean','forest','midnight'].includes(profile.theme) ? profile.theme : 'sage';
@@ -496,7 +602,7 @@ function renderPublicProfilePage(req, res, profile, links) {
   const pageTitle = `${profile.display_name || profile.username} (@${profile.username}) | Linkloom`;
   const description = profile.bio ? esc(profile.bio.slice(0, 160)) : `See ${esc(profile.display_name || profile.username)}'s links on Linkloom.`;
   const canonical = absoluteUrl(req, `/${encodeURIComponent(profile.username)}`);
-  const avatarAbsolute = avatarUrl ? absoluteUrl(req, avatarUrl) : absoluteUrl(req, '/public/assets/images/avatar-placeholder.svg');
+  const avatarAbsolute = avatarUrl ? absoluteUrl(req, avatarUrl) : absoluteUrl(req, '/assets/images/avatar-placeholder.svg');
   const initials = esc((profile.display_name || profile.username).trim().slice(0, 1).toUpperCase() || 'L');
 
   const linksHtml = links.length
@@ -536,12 +642,12 @@ function renderPublicProfilePage(req, res, profile, links) {
   <meta name="twitter:description" content="${description}" />
   <meta name="twitter:image" content="${esc(avatarAbsolute)}" />
   <meta name="theme-color" content="#5f7a6a" />
-  <link rel="icon" href="/public/favicon.svg" type="image/svg+xml" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/public/css/base.css" />
-  <link rel="stylesheet" href="/public/css/profile.css" />
+  <link rel="stylesheet" href="/css/base.css" />
+  <link rel="stylesheet" href="/css/profile.css" />
 </head>
 <body class="profile-body">
   <div class="profile-page">
@@ -571,7 +677,7 @@ function renderPublicProfilePage(req, res, profile, links) {
       </footer>
     </main>
   </div>
-  <script src="/public/js/profile.js" defer></script>
+  <script src="/js/profile.js" defer></script>
 </body>
 </html>`;
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
@@ -604,12 +710,12 @@ function renderNotFoundPage(req, res) {
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Page not found | Linkloom</title>
   <meta name="robots" content="noindex" />
-  <link rel="icon" href="/public/favicon.svg" type="image/svg+xml" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/public/css/base.css" />
-  <link rel="stylesheet" href="/public/css/profile.css" />
+  <link rel="stylesheet" href="/css/base.css" />
+  <link rel="stylesheet" href="/css/profile.css" />
 </head>
 <body class="profile-body">
   <div class="profile-page">
@@ -627,14 +733,14 @@ function renderNotFoundPage(req, res) {
 }
 
 // Public profile catch-all (must be after other routes)
-app.get('/:username', (req, res, next) => {
+app.get('/:username', async (req, res, next) => {
   // avoid catching files with extensions
   if (req.path.includes('.')) return next();
   const username = normalizeUsername(req.params.username);
   if (!/^[a-z0-9](?:[a-z0-9_-]{1,28}[a-z0-9])$/.test(username)) return next();
-  const profile = getProfileByUsername(username);
+  const profile = await getProfileByUsername(username);
   if (!profile || !profile.published) return renderNotFoundPage(req, res);
-  const links = getLinksByProfileId(profile.id, { includeDisabled: false });
+  const links = await getLinksByProfileId(profile.id, { includeDisabled: false });
   return renderPublicProfilePage(req, res, profile, links);
 });
 

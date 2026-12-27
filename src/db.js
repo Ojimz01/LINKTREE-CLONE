@@ -1,18 +1,146 @@
-﻿const path = require('path');
+const path = require('path');
 const fs = require('fs');
 const Database = require('better-sqlite3');
 
-const DB_PATH = process.env.DB_PATH
-  ? path.resolve(process.env.DB_PATH)
-  : path.join(__dirname, '..', 'data', 'linktree.db');
+const isPostgres = Boolean(process.env.DATABASE_URL);
 
-fs.mkdirSync(path.dirname(DB_PATH), { recursive: true });
+if (process.env.VERCEL && !isPostgres) {
+  throw new Error('DATABASE_URL is required on Vercel. Configure a pooled PostgreSQL connection string.');
+}
 
-const db = new Database(DB_PATH);
-db.pragma('journal_mode = WAL');
-db.pragma('foreign_keys = ON');
+function postgresSchema() {
+  return `
+    CREATE TABLE IF NOT EXISTS users (
+      id TEXT PRIMARY KEY,
+      email TEXT NOT NULL,
+      password_hash TEXT NOT NULL,
+      created_at TEXT NOT NULL DEFAULT (CURRENT_TIMESTAMP::text)
+    );
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_users_email_lower ON users (lower(email));
 
-function migrate() {
+    CREATE TABLE IF NOT EXISTS profiles (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL UNIQUE REFERENCES users(id) ON DELETE CASCADE,
+      username TEXT NOT NULL,
+      display_name TEXT NOT NULL,
+      bio TEXT NOT NULL DEFAULT '',
+      avatar_url TEXT NOT NULL DEFAULT '',
+      theme TEXT NOT NULL DEFAULT 'sage',
+      published INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL DEFAULT (CURRENT_TIMESTAMP::text),
+      updated_at TEXT NOT NULL DEFAULT (CURRENT_TIMESTAMP::text)
+    );
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_profiles_username_lower ON profiles (lower(username));
+
+    CREATE TABLE IF NOT EXISTS links (
+      id TEXT PRIMARY KEY,
+      profile_id TEXT NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+      title TEXT NOT NULL,
+      url TEXT NOT NULL,
+      icon TEXT NOT NULL DEFAULT '',
+      position INTEGER NOT NULL DEFAULT 0,
+      enabled INTEGER NOT NULL DEFAULT 1,
+      created_at TEXT NOT NULL DEFAULT (CURRENT_TIMESTAMP::text),
+      updated_at TEXT NOT NULL DEFAULT (CURRENT_TIMESTAMP::text)
+    );
+    CREATE INDEX IF NOT EXISTS idx_links_profile_position ON links(profile_id, position);
+
+    CREATE TABLE IF NOT EXISTS sessions (
+      sid TEXT PRIMARY KEY,
+      sess TEXT NOT NULL,
+      expire BIGINT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_sessions_expire ON sessions(expire);
+
+    CREATE TABLE IF NOT EXISTS rate_limits (
+      key TEXT PRIMARY KEY,
+      hits INTEGER NOT NULL,
+      reset_at TIMESTAMPTZ NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_rate_limits_reset_at ON rate_limits(reset_at);
+  `;
+}
+
+function createPostgresDatabase() {
+  const { Pool } = require('pg');
+  const pool = new Pool({
+    connectionString: process.env.DATABASE_URL,
+    max: process.env.VERCEL ? 5 : 10,
+    idleTimeoutMillis: 10000,
+    connectionTimeoutMillis: 10000,
+  });
+
+  if (process.env.VERCEL) {
+    const { attachDatabasePool } = require('@vercel/functions');
+    attachDatabasePool(pool);
+  }
+
+  function prepare(sql, executor = pool) {
+    let parameterIndex = 0;
+    const text = sql
+      .replace(/\?/g, () => `$${++parameterIndex}`)
+      .replace(/datetime\('now'\)/gi, 'CURRENT_TIMESTAMP::text');
+    return {
+      async get(...params) {
+        const result = await executor.query(text, params);
+        return result.rows[0];
+      },
+      async all(...params) {
+        const result = await executor.query(text, params);
+        return result.rows;
+      },
+      async run(...params) {
+        const result = await executor.query(text, params);
+        return { changes: result.rowCount };
+      },
+    };
+  }
+
+  const db = {
+    isPostgres: true,
+    pool,
+    ready: pool.query(postgresSchema()),
+    prepare(sql) {
+      return prepare(sql);
+    },
+    async exec(sql) {
+      await pool.query(sql);
+    },
+    transaction(callback) {
+      return async () => {
+        const client = await pool.connect();
+        try {
+          await client.query('BEGIN');
+          await callback({ prepare: (sql) => prepare(sql, client) });
+          await client.query('COMMIT');
+        } catch (error) {
+          await client.query('ROLLBACK');
+          throw error;
+        } finally {
+          client.release();
+        }
+      };
+    },
+    close() {
+      return pool.end();
+    },
+  };
+  return db;
+}
+
+function createSqliteDatabase() {
+  const DB_PATH = process.env.DB_PATH
+    ? path.resolve(process.env.DB_PATH)
+    : path.join(__dirname, '..', 'data', 'linktree.db');
+
+  fs.mkdirSync(path.dirname(DB_PATH), { recursive: true });
+
+  const db = new Database(DB_PATH);
+  db.pragma('journal_mode = WAL');
+  db.pragma('foreign_keys = ON');
+  db.isPostgres = false;
+  db.ready = Promise.resolve();
+
   db.exec(`
     CREATE TABLE IF NOT EXISTS users (
       id TEXT PRIMARY KEY,
@@ -58,8 +186,7 @@ function migrate() {
     );
     CREATE INDEX IF NOT EXISTS idx_sessions_expire ON sessions(expire);
   `);
+  return db;
 }
 
-migrate();
-
-module.exports = db;
+module.exports = isPostgres ? createPostgresDatabase() : createSqliteDatabase();

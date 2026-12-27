@@ -327,7 +327,7 @@
             <span class="link-item-url" title="${escapeHtml(link.url)}">${escapeHtml(domain || link.url)}</span>
           </div>
           <div class="link-item-actions">
-            <div class="link-move-actions" aria-label="Reorder ${escapeHtml(link.title)}">
+            <div class="link-move-actions" role="group" aria-label="Reorder ${escapeHtml(link.title)}">
               <button class="btn-icon btn-icon-sm link-move-btn" type="button" data-action="move-up" data-id="${escapeHtml(link.id)}" aria-label="Move ${escapeHtml(link.title)} up" ${state.savingOrder || index === 0 ? 'disabled' : ''}>
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg>
               </button>

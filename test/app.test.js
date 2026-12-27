@@ -5,7 +5,7 @@ const os = require('node:os');
 const path = require('node:path');
 
 // Point to a fresh temporary database before loading the app
-const tmpDir = fs.mkdtempSync(path.join('C:\\Users\\OJIMZ\\AppData\\Local\\Temp\\opencode', 'linkloom-test-'));
+const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'linkloom-test-'));
 process.env.DB_PATH = path.join(tmpDir, 'test.db');
 process.env.SESSION_SECRET = 'test-secret-not-for-production';
 process.env.NODE_ENV = 'test';
@@ -58,6 +58,10 @@ test('landing, login, register pages render', async () => {
     assert.equal(res.status, 200, `${p} status`);
     assert.match(res.data, /Linkloom/);
   }
+
+  const asset = await c.request('GET', '/css/base.css');
+  assert.equal(asset.status, 200);
+  assert.match(asset.headers.get('content-type') || '', /text\/css/);
 });
 
 test('registration, validation, duplicate constraints, session persistence', async () => {

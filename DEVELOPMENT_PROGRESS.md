@@ -24,11 +24,32 @@ No Git repository metadata or prior `DEVELOPMENT_PROGRESS.md` was present in the
 ## Verification
 
 - Baseline `npm test`: passed, 6 tests, before takeover edits.
-- Post-change test suite and production-startup check: pending.
-- There is no `build` script or frontend compilation step; production runs the Node.js server directly. Production readiness still requires the deployment environment, HTTPS/reverse proxy, and persistent database/upload storage described in `README.md`.
+- Final `npm test`: passed, 6 tests, 0 failures.
+- `node --check` passed for all 11 application/test JavaScript files.
+- Missing `SESSION_SECRET` was rejected in an isolated production environment. A production-mode smoke test with a configured secret passed; auth cookies were `Secure`, `HttpOnly`, and `SameSite=Lax`, and the unpublished public profile returned 404.
+- Browser smoke test passed for account registration, dashboard link creation and move-button ordering, publishing, and public profile rendering.
+- At a 390px viewport, dashboard and public profile document widths matched the viewport. The dashboard move controls rendered at 40px and the saved dark appearance mode survived a page reload.
+- No Problems-panel diagnostics were reported.
+- There is no `build` script or frontend compilation step; production runs the Node.js server directly.
 
 ## Remaining deployment requirements
 
 - Configure a strong random `SESSION_SECRET` and correct public `BASE_URL`.
 - Provide HTTPS termination and persistent storage for SQLite and uploaded avatars.
 - Choose and configure a hosting provider; the project has no deployment target configured.
+
+## Vercel preparation
+
+- Preserved the Express application and local SQLite workflow; `DATABASE_URL` selects PostgreSQL, which Vercel requires for durable data.
+- Added PostgreSQL-backed session persistence and shared authentication rate-limit counters. Vercel avatar uploads use Vercel Blob; local development retains disk uploads unless Blob is configured.
+- Added `scripts/migrate-sqlite-to-postgres.js` and `npm run migrate:postgres` to copy SQLite users, profiles, links, ordering/visibility, and local avatar files. Sessions are deliberately not copied.
+- Added a syntax-validation `npm run build`, documented Vercel's required environment variables and direct profile/API behavior, and updated `.gitignore` to exclude `.env*` (except `.env.example`) and `.vercel/`.
+- No `vercel.json` is needed for this existing Express entry point and `public/` asset structure.
+
+### Vercel verification status
+
+- `npm run build`: passed (server, adapters, and migration script syntax checks).
+- `npm test`: passed, 6 tests, 0 failures against isolated SQLite.
+- `npm audit --omit=dev`: 0 production dependency vulnerabilities.
+- PostgreSQL/Blob integration, data migration, and a Vercel deployment were not run because no `DATABASE_URL` or `BLOB_READ_WRITE_TOKEN` is configured. The Vercel CLI/project is not configured here; no deployment was attempted.
+- Git commit/push status is pending final worktree review.

@@ -2,19 +2,19 @@
 
 A full-stack link-in-bio platform — claim a unique `@username`, curate links, style your page, and publish a fast, shareable profile.
 
-Built with Node.js, Express, SQLite (`better-sqlite3`), server-side sessions, and vanilla HTML/CSS/JS. No external services or API keys are required to run locally.
+Built with Node.js, Express, SQLite (`better-sqlite3`) for local development, PostgreSQL for durable serverless deployments, server-side sessions, and vanilla HTML/CSS/JS. Local development requires no external services or API keys.
 
 ## Features
 
 ### Public site & auth
 - Responsive marketing landing page with live profile preview and theme switching
-- Account registration, login, logout, and persistent server-side sessions
+- Account registration, login, logout, and persistent server-side sessions (SQLite locally; PostgreSQL when `DATABASE_URL` is set)
 - Protected `/dashboard` routes; password hashing with `bcryptjs` (cost 12) and session ID rotation at registration/login
 - Rate-limited authentication endpoints and input validation with Zod
 
 ### Dashboard
 - **Overview:** stats, publish toggle, quick copy link, and live phone preview
-- **Links:** add, edit, delete, show/hide, choose an icon, and drag-and-drop reorder with persisted positions
+- **Links:** add, edit, delete, show/hide, choose an icon, and reorder by drag-and-drop or move buttons with persisted positions
 - **Profile:** display name, unique username with live availability check, bio (160 chars), and JPG/PNG/WEBP/GIF avatar upload (max 2 MB) with removal
 - **Appearance:** app color mode (`light` / `dark` / `system`) and 8 accent palettes persisted in `localStorage`; 7 public profile themes persisted per account
 - **Settings:** account details, public URL, copy/view page, log out
@@ -65,18 +65,21 @@ Tests use an isolated temporary SQLite database; they never touch `data/linktree
 | `NODE_ENV` | `development` | Set to `production` for secure cookies, `trust proxy`, and static asset caching |
 | `SESSION_SECRET` | development-only fallback | Secret used to sign session cookies. Production startup requires at least 32 characters; generate with `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"` |
 | `BASE_URL` | `http://localhost:<PORT>` | Public origin used for canonical/OG URLs |
-| `DB_PATH` | `./data/linktree.db` | Path to the SQLite database file |
+| `DB_PATH` | `./data/linktree.db` | Local SQLite path; ignored when `DATABASE_URL` is set |
+| `DATABASE_URL` | unset | PostgreSQL connection URL. Required on Vercel; use Neon’s pooled URL for app requests. |
+| `BLOB_READ_WRITE_TOKEN` | unset | Vercel Blob token for durable avatar uploads. Required on Vercel when uploading avatars. |
 
 Never commit `.env` (it is listed in `.gitignore`).
 
 ## Data model
 
-SQLite (WAL mode, foreign keys enforced) with migrations in `src/db.js`:
+SQLite (WAL mode, foreign keys enforced) locally, or PostgreSQL when `DATABASE_URL` is set. The schema is initialized by `src/db.js`:
 
 - `users` — `id`, `email` (unique, case-insensitive), `password_hash`, `created_at`
 - `profiles` — `id`, `user_id` (unique FK), `username` (unique, case-insensitive), `display_name`, `bio`, `avatar_url`, `theme`, `published`, timestamps
 - `links` — `id`, `profile_id` (FK), `title`, `url`, `icon`, `position`, `enabled`, timestamps
-- `sessions` — `sid`, `sess`, `expire` (custom Express session store in `src/session-store.js`)
+- `sessions` — `sid`, `sess`, `expire` (SQLite or PostgreSQL Express session store)
+- `rate_limits` — shared PostgreSQL auth rate-limit counters in production
 
 ## HTTP API
 
@@ -104,30 +107,49 @@ All `/api/*` responses set `Cache-Control: no-store`. Authenticated endpoints re
 
 - Passwords are hashed with `bcryptjs` (cost 12); plaintext passwords are never stored or returned.
 - `helmet` sets security headers including a restrictive Content Security Policy and `frame-ancestors: 'none'`.
-- Session cookies are `httpOnly`, `SameSite=Lax`, and `Secure` when `NODE_ENV=production`; login and registration rotate the session ID. Sessions live in SQLite and expired rows are pruned periodically.
+- Session cookies are `httpOnly`, `SameSite=Lax`, and `Secure` when `NODE_ENV=production`; login and registration rotate the session ID. Sessions are stored in the selected database.
 - Authentication endpoints are rate-limited; API bodies are limited to 200 KB; avatar uploads to 2 MB with MIME filtering.
 - Zod validates all input; usernames follow strict character/length/reserved-word rules; link URLs must parse as `http:` or `https:` (blocks `javascript:`, `data:`, `file:`, etc.).
 - Server-rendered profile pages HTML-escape all user-controlled strings and add `rel="noopener noreferrer nofollow ugc"` to outbound links.
 - Every profile/link mutation checks ownership via `WHERE id = ? AND profile_id = ?`.
 
-## Production readiness checklist
+## Vercel deployment
 
-1. Set `NODE_ENV=production`, a strong random `SESSION_SECRET`, and `BASE_URL` to your public HTTPS origin.
-2. Terminate TLS at your reverse proxy (required for `Secure` session cookies); forward `X-Forwarded-Proto` and `X-Forwarded-For` (`trust proxy` is enabled in production).
-3. Provide persistent storage for `DB_PATH` and `public/uploads/avatars` (SQLite files + uploaded images).
-4. Run `npm test` before deploying, then start with `npm start` behind a process manager (e.g. systemd, PM2, or a container). There is no separate compile/bundle step; this app runs directly on Node.js.
-5. Back up the SQLite database (WAL mode: back up `-db`, `-wal`, and `-shm` together or use SQLite's backup API).
+The project exports the existing Express app from `server.js`; Vercel detects it as a Node.js Function and serves files from `public/` at the URL root. No `vercel.json` is needed. The `build` script checks server and migration JavaScript syntax; there is no frontend bundling step.
 
-This project is not deployed to any hosting provider by default.
+Configure these variables for the Vercel project (Production and any Preview environments that should work):
+
+| Variable | Required | Notes |
+| --- | --- | --- |
+| `DATABASE_URL` | Yes | Neon pooled PostgreSQL connection URL for serverless app traffic. |
+| `SESSION_SECRET` | Yes | Random secret of at least 32 characters. Generate with the command above. |
+| `BASE_URL` | Recommended | Canonical public HTTPS origin, e.g. `https://your-domain.example`; do not include a path. |
+| `BLOB_READ_WRITE_TOKEN` | For avatar uploads | Vercel Blob read/write token. Existing local avatar files must be migrated to Blob before deploying their references. |
+| `NODE_ENV` | Platform | Vercel runs production Functions with production semantics. |
+
+Do not set `DB_PATH` on Vercel: the filesystem is ephemeral and the app selects PostgreSQL whenever `DATABASE_URL` is present. Database schema initialization, sessions, and authentication rate-limit counters use PostgreSQL. Avatar images are stored in Vercel Blob; the local disk upload path is for development only.
+
+Before deploying an existing local database:
+
+1. Back up `data/linktree.db` and create/configure the Neon database and a Vercel Blob store.
+2. Set `DATABASE_URL` to the target database URL and `BLOB_READ_WRITE_TOKEN` in the local environment. For a one-time migration, a direct Neon connection is preferred over the pooled runtime URL.
+3. Run `npm run migrate:postgres`. Set `DB_PATH` first if the local database is not at `./data/linktree.db`. The script copies users (including password hashes), profiles, link ordering/visibility, and local avatar files; it is safe to rerun for the same source and target. Session records are intentionally excluded, so users sign in again.
+4. Add the production variables to Vercel, connect the existing GitHub repository, and deploy from Vercel. This repository does not create or configure a Vercel project and does not deploy automatically from this guide.
+5. Run `npm run build` and `npm test` before deployment. `npm start` remains available for a traditional Node host; on Vercel the platform invokes the exported Express app.
+
+Never commit `.env` files, database URLs, session secrets, or Blob tokens. The repository ignores `.env*` except the checked-in `.env.example`, as well as `.vercel/` and local database files.
 
 ## Project structure
 
 ```text
 server.js                 Express app, API routes, SSR public profiles, security middleware
-src/db.js                 SQLite connection, schema, migrations
+src/db.js                 SQLite/PostgreSQL adapters and schema
 src/validation.js         Zod schemas, username rules, safe URL validation
 src/auth.js               Session/user helpers
 src/session-store.js      SQLite-backed Express session store
+src/postgres-session-store.js PostgreSQL-backed Express session store
+src/postgres-rate-limit-store.js Shared PostgreSQL auth rate-limit store
+scripts/migrate-sqlite-to-postgres.js One-time local data/avatar migration
 public/index.html         Landing page
 public/login.html         Sign-in page
 public/register.html      Sign-up page
