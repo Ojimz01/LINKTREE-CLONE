@@ -1,13 +1,13 @@
 ﻿require('dotenv').config();
 const path = require('path');
 const fs = require('fs');
+const { randomUUID } = require('node:crypto');
 const express = require('express');
 const session = require('express-session');
 const helmet = require('helmet');
 const { rateLimit } = require('express-rate-limit');
 const bcrypt = require('bcryptjs');
 const multer = require('multer');
-const { v4: uuidv4 } = require('uuid');
 const { put, del } = require('@vercel/blob');
 
 const db = require('./src/db');
@@ -116,7 +116,7 @@ const avatarStorage = IS_VERCEL || process.env.BLOB_READ_WRITE_TOKEN
   filename: (req, file, cb) => {
     const ext = (path.extname(file.originalname || '').toLowerCase() || '.jpg').replace(/[^a-z0-9.]/g, '');
     const safeExt = ['.jpg', '.jpeg', '.png', '.webp', '.gif'].includes(ext) ? ext : '.jpg';
-    cb(null, `${Date.now()}-${uuidv4().slice(0, 8)}${safeExt}`);
+    cb(null, `${Date.now()}-${randomUUID().slice(0, 8)}${safeExt}`);
   }
   });
 const uploadAvatar = multer({
@@ -254,8 +254,8 @@ async function registerAccount(req, res) {
   const existingUsername = await db.prepare('SELECT id FROM profiles WHERE username = ?').get(username);
   if (existingUsername) return res.status(409).json({ error: 'That username is already taken.' });
 
-  const userId = uuidv4();
-  const profileId = uuidv4();
+  const userId = randomUUID();
+  const profileId = randomUUID();
   const passwordHash = bcrypt.hashSync(password, 12);
 
   try {
@@ -392,7 +392,7 @@ app.post('/api/profile/avatar', requireAuth, async (req, res) => {
   try {
     if (req.file.buffer) {
       const ext = path.extname(req.file.originalname || '').toLowerCase().replace(/[^a-z0-9.]/g, '') || '.jpg';
-      const uploaded = await put(`avatars/${uuidv4()}${ext}`, req.file.buffer, {
+      const uploaded = await put(`avatars/${randomUUID()}${ext}`, req.file.buffer, {
         access: 'public',
         addRandomSuffix: true,
         contentType: req.file.mimetype,
@@ -462,7 +462,7 @@ app.post('/api/links', requireAuth, async (req, res) => {
   const { title, url, icon, enabled } = parsed.data;
   const maxPosRow = await db.prepare('SELECT MAX(position) AS max_pos FROM links WHERE profile_id = ?').get(profile.id);
   const position = (maxPosRow?.max_pos ?? maxPosRow?.maxPos ?? -1) + 1;
-  const id = uuidv4();
+  const id = randomUUID();
   await db.prepare(`
     INSERT INTO links (id, profile_id, title, url, icon, position, enabled)
     VALUES (?, ?, ?, ?, ?, ?, ?)
