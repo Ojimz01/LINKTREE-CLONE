@@ -1,4 +1,4 @@
-const path = require('path');
+﻿const path = require('path');
 const fs = require('fs');
 const Database = require('better-sqlite3');
 
@@ -26,10 +26,18 @@ function postgresSchema() {
       bio TEXT NOT NULL DEFAULT '',
       avatar_url TEXT NOT NULL DEFAULT '',
       theme TEXT NOT NULL DEFAULT 'sage',
+      bg_color TEXT NOT NULL DEFAULT '',
+      text_color TEXT NOT NULL DEFAULT '',
+      button_style TEXT NOT NULL DEFAULT 'solid',
+      button_shape TEXT NOT NULL DEFAULT 'rounded',
       published INTEGER NOT NULL DEFAULT 0,
       created_at TEXT NOT NULL DEFAULT (CURRENT_TIMESTAMP::text),
       updated_at TEXT NOT NULL DEFAULT (CURRENT_TIMESTAMP::text)
     );
+    ALTER TABLE profiles ADD COLUMN IF NOT EXISTS bg_color TEXT NOT NULL DEFAULT '';
+    ALTER TABLE profiles ADD COLUMN IF NOT EXISTS text_color TEXT NOT NULL DEFAULT '';
+    ALTER TABLE profiles ADD COLUMN IF NOT EXISTS button_style TEXT NOT NULL DEFAULT 'solid';
+    ALTER TABLE profiles ADD COLUMN IF NOT EXISTS button_shape TEXT NOT NULL DEFAULT 'rounded';
     CREATE UNIQUE INDEX IF NOT EXISTS idx_profiles_username_lower ON profiles (lower(username));
 
     CREATE TABLE IF NOT EXISTS links (
@@ -58,6 +66,17 @@ function postgresSchema() {
       reset_at TIMESTAMPTZ NOT NULL
     );
     CREATE INDEX IF NOT EXISTS idx_rate_limits_reset_at ON rate_limits(reset_at);
+
+    CREATE TABLE IF NOT EXISTS password_reset_tokens (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      token_hash TEXT NOT NULL UNIQUE,
+      expires_at BIGINT NOT NULL,
+      used_at BIGINT,
+      created_at TEXT NOT NULL DEFAULT (CURRENT_TIMESTAMP::text)
+    );
+    CREATE INDEX IF NOT EXISTS idx_password_reset_tokens_user ON password_reset_tokens(user_id);
+    CREATE INDEX IF NOT EXISTS idx_password_reset_tokens_expires ON password_reset_tokens(expires_at);
   `;
 }
 
@@ -157,6 +176,10 @@ function createSqliteDatabase() {
       bio TEXT NOT NULL DEFAULT '',
       avatar_url TEXT NOT NULL DEFAULT '',
       theme TEXT NOT NULL DEFAULT 'sage',
+      bg_color TEXT NOT NULL DEFAULT '',
+      text_color TEXT NOT NULL DEFAULT '',
+      button_style TEXT NOT NULL DEFAULT 'solid',
+      button_shape TEXT NOT NULL DEFAULT 'rounded',
       published INTEGER NOT NULL DEFAULT 0,
       created_at TEXT NOT NULL DEFAULT (datetime('now')),
       updated_at TEXT NOT NULL DEFAULT (datetime('now')),
@@ -185,7 +208,29 @@ function createSqliteDatabase() {
       expire INTEGER NOT NULL
     );
     CREATE INDEX IF NOT EXISTS idx_sessions_expire ON sessions(expire);
+
+    CREATE TABLE IF NOT EXISTS password_reset_tokens (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL,
+      token_hash TEXT NOT NULL UNIQUE,
+      expires_at INTEGER NOT NULL,
+      used_at INTEGER,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    );
+    CREATE INDEX IF NOT EXISTS idx_password_reset_tokens_user ON password_reset_tokens(user_id);
+    CREATE INDEX IF NOT EXISTS idx_password_reset_tokens_expires ON password_reset_tokens(expires_at);
   `);
+
+  // Lightweight migrations for existing local DBs.
+  for (const sql of [
+    "ALTER TABLE profiles ADD COLUMN bg_color TEXT NOT NULL DEFAULT ''",
+    "ALTER TABLE profiles ADD COLUMN text_color TEXT NOT NULL DEFAULT ''",
+    "ALTER TABLE profiles ADD COLUMN button_style TEXT NOT NULL DEFAULT 'solid'",
+    "ALTER TABLE profiles ADD COLUMN button_shape TEXT NOT NULL DEFAULT 'rounded'",
+  ]) {
+    try { db.exec(sql); } catch (_) { /* column already exists */ }
+  }
   return db;
 }
 

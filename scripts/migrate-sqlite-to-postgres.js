@@ -80,8 +80,9 @@ async function main() {
         await client.query(`
           INSERT INTO profiles (
             id, user_id, username, display_name, bio, avatar_url, theme,
+            bg_color, text_color, button_style, button_shape,
             published, created_at, updated_at
-          ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+          ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
           ON CONFLICT (id) DO UPDATE SET
             user_id = EXCLUDED.user_id,
             username = EXCLUDED.username,
@@ -89,13 +90,19 @@ async function main() {
             bio = EXCLUDED.bio,
             avatar_url = EXCLUDED.avatar_url,
             theme = EXCLUDED.theme,
+            bg_color = EXCLUDED.bg_color,
+            text_color = EXCLUDED.text_color,
+            button_style = EXCLUDED.button_style,
+            button_shape = EXCLUDED.button_shape,
             published = EXCLUDED.published,
             created_at = EXCLUDED.created_at,
             updated_at = EXCLUDED.updated_at
         `, [
           profile.id, profile.user_id, profile.username, profile.display_name,
-          profile.bio, profile.avatar_url, profile.theme, profile.published,
-          profile.created_at, profile.updated_at,
+          profile.bio, profile.avatar_url, profile.theme,
+          profile.bg_color || '', profile.text_color || '',
+          profile.button_style || 'solid', profile.button_shape || 'rounded',
+          profile.published, profile.created_at, profile.updated_at,
         ]);
       }
       for (const link of links) {

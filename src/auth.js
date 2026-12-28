@@ -9,7 +9,8 @@ async function getCurrentUser(userId) {
   return db.prepare(`
     SELECT u.id, u.email, u.created_at as "createdAt",
            p.id as "profileId", p.username, p.display_name as "displayName", p.bio,
-           p.avatar_url as "avatarUrl", p.theme, p.published
+           p.avatar_url as "avatarUrl", p.theme, p.bg_color as "bgColor", p.text_color as "textColor",
+           p.button_style as "buttonStyle", p.button_shape as "buttonShape", p.published
     FROM users u
     LEFT JOIN profiles p ON p.user_id = u.id
     WHERE u.id = ?
@@ -29,6 +30,10 @@ function sanitizeUser(row) {
       bio: row.bio || '',
       avatarUrl: row.avatarUrl || '',
       theme: row.theme || 'sage',
+      bgColor: row.bgColor || '',
+      textColor: row.textColor || '',
+      buttonStyle: row.buttonStyle || 'solid',
+      buttonShape: row.buttonShape || 'rounded',
       published: !!row.published,
     } : null,
   };

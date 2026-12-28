@@ -20,7 +20,7 @@
     <!-- Sidebar -->
     <aside class="dash-sidebar" id="dash-sidebar" aria-label="Dashboard navigation">
       <div class="dash-sidebar-top">
-        <a class="brand" href="/" aria-label="Linkloom home">
+        <a class="brand" href="/dashboard" data-nav-view="overview" aria-label="Linkloom dashboard home">
           <span class="brand-mark" aria-hidden="true">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
               <circle cx="7" cy="7" r="2.5" fill="currentColor"/>
@@ -31,47 +31,80 @@
           </span>
           <span class="brand-name">Linkloom</span>
         </a>
-        <button class="btn-icon dash-sidebar-close" id="dash-sidebar-close" aria-label="Close menu">
+        <button type="button" class="btn-icon dash-sidebar-close" id="dash-sidebar-close" aria-label="Close menu">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
         </button>
       </div>
 
       <nav class="dash-nav" aria-label="Dashboard sections">
         <p class="dash-nav-label">Workspace</p>
-        <button class="dash-nav-item is-active" data-view="overview">
+        <a class="dash-nav-item is-active" href="/dashboard" data-view="overview" aria-current="page">
           <span class="dash-nav-icon" aria-hidden="true"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg></span>
           <span class="dash-nav-text">Overview</span>
-        </button>
-        <button class="dash-nav-item" data-view="links">
+        </a>
+        <a class="dash-nav-item" href="/dashboard/links" data-view="links">
           <span class="dash-nav-icon" aria-hidden="true"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></span>
           <span class="dash-nav-text">Links</span>
           <span class="dash-nav-count" id="nav-links-count">0</span>
-        </button>
-        <button class="dash-nav-item" data-view="profile">
+        </a>
+        <a class="dash-nav-item" href="/dashboard/profile" data-view="profile">
           <span class="dash-nav-icon" aria-hidden="true"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21a8 8 0 0 0-16 0"/><circle cx="12" cy="7" r="4"/></svg></span>
           <span class="dash-nav-text">Profile</span>
-        </button>
-        <button class="dash-nav-item" data-view="appearance">
+        </a>
+        <a class="dash-nav-item" href="/dashboard/appearance" data-view="appearance">
           <span class="dash-nav-icon" aria-hidden="true"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.5"/><path d="M12 2.5v2M12 19.5v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M2.5 12h2M19.5 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg></span>
           <span class="dash-nav-text">Appearance</span>
-        </button>
+        </a>
 
         <p class="dash-nav-label dash-nav-label-mt">Account</p>
-        <button class="dash-nav-item" data-view="settings">
+        <a class="dash-nav-item" href="/dashboard/settings" data-view="settings">
           <span class="dash-nav-icon" aria-hidden="true"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 1-2 .06l-.16-.09a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.18a2 2 0 0 1-1 1.72l-.15.1a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.16-.1a2 2 0 0 1 2 .07l.15.08a2 2 0 0 1 1 1.74V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 1 2-.06l.16.09a2 2 0 0 0 2.73-.73l.22-.38a2 2 0 0 0-.73-2.73l-.15-.1a2 2 0 0 1-1-1.72v-.18a2 2 0 0 1 1-1.72l.15-.1a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.16.1a2 2 0 0 1-2-.07l-.15-.08a2 2 0 0 1-1-1.74V4a2 2 0 0 0-2-2Z"/><circle cx="12" cy="12" r="3"/></svg></span>
           <span class="dash-nav-text">Settings</span>
-        </button>
+        </a>
       </nav>
 
       <div class="dash-sidebar-bottom">
-        <div class="dash-user-card">
-          <div class="dash-user-avatar" id="sidebar-avatar"><span id="sidebar-avatar-initial">L</span></div>
-          <div class="dash-user-meta">
-            <p class="dash-user-name" id="sidebar-user-name">Loading...</p>
-            <p class="dash-user-handle" id="sidebar-user-handle">@username</p>
+        <div class="dash-account-wrap">
+          <button type="button" class="dash-user-card" id="account-menu-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="account-menu">
+            <div class="dash-user-avatar" id="sidebar-avatar"></div>
+            <div class="dash-user-meta">
+              <p class="dash-user-name" id="sidebar-user-name">Loading…</p>
+              <p class="dash-user-handle" id="sidebar-user-handle">@username</p>
+            </div>
+            <span class="dash-user-chevron" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+            </span>
+          </button>
+          <div class="account-menu" id="account-menu" role="menu" aria-labelledby="account-menu-btn" hidden>
+            <div class="account-menu-header">
+              <div class="dash-user-avatar account-menu-avatar" id="account-menu-avatar"></div>
+              <div class="account-menu-meta">
+                <p class="account-menu-name" id="account-menu-name">—</p>
+                <p class="account-menu-handle" id="account-menu-handle">—</p>
+                <p class="account-menu-email" id="account-menu-email">—</p>
+              </div>
+            </div>
+            <div class="account-menu-divider" role="separator"></div>
+            <a role="menuitem" class="account-menu-item" id="account-menu-view" href="#" target="_blank" rel="noopener noreferrer">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6"/><path d="M10 14 21 3"/></svg>
+              <span>View public page</span>
+            </a>
+            <a role="menuitem" class="account-menu-item" href="/dashboard/settings" data-nav-view="settings" id="account-menu-settings">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+              <span>Account settings</span>
+            </a>
+            <a role="menuitem" class="account-menu-item" href="/dashboard/profile" data-nav-view="profile" id="account-menu-profile">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21a8 8 0 0 0-16 0"/><circle cx="12" cy="7" r="4"/></svg>
+              <span>Edit profile</span>
+            </a>
+            <div class="account-menu-divider" role="separator"></div>
+            <button role="menuitem" type="button" class="account-menu-item account-menu-danger" id="account-menu-logout">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>
+              <span>Log out</span>
+            </button>
           </div>
         </div>
-        <button class="dash-logout-btn" id="logout-btn">
+        <button type="button" class="dash-logout-btn" id="logout-btn">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>
           <span>Log out</span>
         </button>
@@ -82,7 +115,7 @@
     <div class="dash-main">
       <header class="dash-topbar">
         <div class="dash-topbar-left">
-          <button class="btn-icon dash-menu-btn" id="dash-menu-btn" aria-label="Open menu" aria-controls="dash-sidebar" aria-expanded="false">
+          <button type="button" class="btn-icon dash-menu-btn" id="dash-menu-btn" aria-label="Open menu" aria-controls="dash-sidebar" aria-expanded="false">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
           </button>
           <div>
@@ -103,16 +136,89 @@
       </header>
 
       <div class="dash-content">
+        <div class="dash-loading card" id="dash-loading" role="status" aria-live="polite">
+          <span class="spinner spinner-dark" aria-hidden="true"></span>
+          <span>Loading your workspace…</span>
+        </div>
+        <div class="dash-error-banner" id="dash-error-banner" role="alert" style="display:none;">
+          <div>
+            <p class="dash-error-title">We couldn't load your dashboard</p>
+            <p class="dash-error-text" id="dash-error-text">Something went wrong. Check your connection and try again.</p>
+          </div>
+          <button type="button" class="btn btn-secondary btn-sm" id="dash-retry-btn">Retry</button>
+        </div>
+
         <!-- OVERVIEW -->
-        <section class="dash-view is-active" id="view-overview">
+        <section class="dash-view is-active" id="view-overview" aria-labelledby="overview-welcome-heading">
           <div class="dash-welcome card" id="welcome-banner" style="display:none;">
             <div class="dash-welcome-copy">
               <p class="dash-welcome-kicker">Welcome to Linkloom</p>
               <h2 class="dash-welcome-title">Your page is ready to be shaped.</h2>
               <p class="dash-welcome-text">Add your links, make it feel like you, and publish it when you're happy with it.</p>
             </div>
-            <button class="btn-icon" id="welcome-dismiss" aria-label="Dismiss welcome message">
+            <button type="button" class="btn-icon" id="welcome-dismiss" aria-label="Dismiss welcome message">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+            </button>
+          </div>
+
+          <div class="overview-heading">
+            <h2 class="overview-welcome-heading" id="overview-welcome-heading">Welcome back</h2>
+            <p class="overview-welcome-sub" id="overview-welcome-sub">Here's an overview of your public page.</p>
+          </div>
+
+          <div class="card share-card" id="share-card">
+            <div class="share-card-copy">
+              <p class="view-eyebrow">Share your page</p>
+              <h2 class="card-title">Your public page</h2>
+              <p class="card-subtitle" id="share-status-note">Anyone with this link can view your published page.</p>
+              <a class="share-url-pill" id="share-public-url-link" href="#" target="_blank" rel="noopener noreferrer" title="Open your public page">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+                <span id="share-public-url">https://example.com/@username</span>
+              </a>
+            </div>
+            <div class="share-card-actions">
+              <button type="button" class="btn btn-primary" id="share-copy-btn">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                <span>Copy link</span>
+              </button>
+              <a class="btn btn-secondary" id="share-view-btn" href="#" target="_blank" rel="noopener noreferrer">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.7"/></svg>
+                <span>View page</span>
+              </a>
+              <button type="button" class="btn btn-secondary" id="share-share-btn">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.59 13.51 6.83 3.98M15.41 6.51l-6.82 3.98"/></svg>
+                <span>Share</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="quick-actions" aria-label="Quick actions">
+            <button type="button" class="card quick-action" id="quick-add-link">
+              <span class="quick-action-icon" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+              </span>
+              <span class="quick-action-text">
+                <strong>Add a link</strong>
+                <span>Add a new destination to your page</span>
+              </span>
+            </button>
+            <button type="button" class="card quick-action" id="quick-edit-profile">
+              <span class="quick-action-icon" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21a8 8 0 0 0-16 0"/><circle cx="12" cy="7" r="4"/></svg>
+              </span>
+              <span class="quick-action-text">
+                <strong>Edit profile</strong>
+                <span>Photo, name, username, and bio</span>
+              </span>
+            </button>
+            <button type="button" class="card quick-action" id="quick-customize">
+              <span class="quick-action-icon" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7"/><path d="M3 12h11"/><path d="m10 8 4 4-4 4"/></svg>
+              </span>
+              <span class="quick-action-text">
+                <strong>Customise appearance</strong>
+                <span>Theme, colours, and button style</span>
+              </span>
             </button>
           </div>
 
@@ -127,7 +233,7 @@
             </div>
             <div class="stat-card card">
               <div class="stat-card-top">
-                <span class="stat-label">Visible links</span>
+                <span class="stat-label">Active links</span>
                 <span class="stat-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.7"/></svg></span>
               </div>
               <p class="stat-value" id="stat-active-links">0</p>
@@ -147,17 +253,17 @@
             <div class="card overview-main-card">
               <div class="card-header-row">
                 <div>
-                  <h2 class="card-title">Your page</h2>
-                  <p class="card-subtitle">A quick summary of your public profile.</p>
+                  <h2 class="card-title">Profile summary</h2>
+                  <p class="card-subtitle">Your details and visibility at a glance.</p>
                 </div>
-                <button class="btn btn-primary btn-sm" id="overview-add-link-btn">
+                <button type="button" class="btn btn-primary btn-sm" id="overview-add-link-btn">
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-                  <span>Add link</span>
+                  <span>Add new link</span>
                 </button>
               </div>
               <div class="page-summary">
                 <div class="page-summary-profile">
-                  <div class="page-summary-avatar" id="overview-avatar"><span id="overview-avatar-initial">L</span></div>
+                  <div class="page-summary-avatar" id="overview-avatar"></div>
                   <div class="page-summary-meta">
                     <p class="page-summary-name" id="overview-name">Your name</p>
                     <p class="page-summary-handle" id="overview-handle">@username</p>
@@ -165,10 +271,10 @@
                   </div>
                 </div>
                 <div class="page-summary-link-row">
-                  <div class="page-summary-link-label">Your public link</div>
+                  <div class="page-summary-link-label">Public profile URL</div>
                   <div class="page-summary-link-box">
-                    <span class="page-summary-link-url" id="overview-public-url">linkloom.app/username</span>
-                    <button class="btn btn-ghost btn-sm" id="copy-link-btn" type="button">
+                    <span class="page-summary-link-url" id="overview-public-url">https://example.com/@username</span>
+                    <button type="button" class="btn btn-ghost btn-sm" id="copy-link-btn">
                       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
                       <span>Copy</span>
                     </button>
@@ -206,17 +312,18 @@
             </div>
           </div>
         </section>
+
         <!-- LINKS -->
-        <section class="dash-view" id="view-links">
+        <section class="dash-view" id="view-links" aria-labelledby="links-view-heading">
           <div class="view-header">
             <div>
               <p class="view-eyebrow">Manage</p>
-              <h2 class="view-title">Your links</h2>
+              <h2 class="view-title" id="links-view-heading">Your links</h2>
               <p class="view-subtitle">Add, edit, reorder, and choose which links appear on your page.</p>
             </div>
-            <button class="btn btn-primary" id="add-link-btn">
+            <button type="button" class="btn btn-primary" id="add-link-btn">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-              <span>Add a link</span>
+              <span>Add new link</span>
             </button>
           </div>
 
@@ -235,18 +342,18 @@
               <h3>No links yet</h3>
               <p>Add your first link and it will show up on your public page.</p>
               <div style="margin-top:20px;">
-                <button class="btn btn-primary" id="add-link-btn-empty">Add your first link</button>
+                <button type="button" class="btn btn-primary" id="add-link-btn-empty">Add new link</button>
               </div>
             </div>
           </div>
         </section>
 
         <!-- PROFILE -->
-        <section class="dash-view" id="view-profile">
+        <section class="dash-view" id="view-profile" aria-labelledby="profile-view-heading">
           <div class="view-header">
             <div>
               <p class="view-eyebrow">Personalise</p>
-              <h2 class="view-title">Your profile</h2>
+              <h2 class="view-title" id="profile-view-heading">Your profile</h2>
               <p class="view-subtitle">This is what people see when they open your page.</p>
             </div>
           </div>
@@ -255,7 +362,7 @@
             <div class="card profile-form-card">
               <form id="profile-form" class="profile-form" novalidate>
                 <div class="profile-avatar-row">
-                  <div class="profile-avatar-preview" id="profile-avatar-preview"><span id="profile-avatar-initial">L</span></div>
+                  <div class="profile-avatar-preview" id="profile-avatar-preview"></div>
                   <div class="profile-avatar-actions">
                     <p class="profile-avatar-label">Profile photo</p>
                     <p class="profile-avatar-hint">JPG, PNG, WEBP or GIF. Max 2 MB.</p>
@@ -284,7 +391,7 @@
                     <span class="input-prefix" aria-hidden="true">@</span>
                     <input class="input has-prefix" type="text" id="profile-username" name="username" minlength="3" maxlength="30" placeholder="yourname" required />
                   </div>
-                  <p class="field-hint">Your page link: <span id="profile-url-preview" class="profile-url-preview">linkloom.app/yourname</span> <span id="profile-username-status" class="username-status" aria-live="polite"></span></p>
+                  <p class="field-hint">Your page link: <a id="profile-url-preview" class="profile-url-preview" href="#" target="_blank" rel="noopener noreferrer">https://example.com/@yourname</a> <span id="profile-username-status" class="username-status" aria-live="polite"></span></p>
                   <p class="field-error" id="profile-username-error"></p>
                 </div>
 
@@ -314,6 +421,7 @@
                   <h2 class="card-title">Preview</h2>
                   <p class="card-subtitle">A live look at your public page.</p>
                 </div>
+                <a class="btn btn-secondary btn-sm" id="profile-view-page" href="#" target="_blank" rel="noopener noreferrer">View public page</a>
               </div>
               <div class="preview-frame-wrap">
                 <div class="phone-preview" id="profile-preview">
@@ -327,93 +435,191 @@
         </section>
 
         <!-- APPEARANCE -->
-        <section class="dash-view" id="view-appearance">
+        <section class="dash-view" id="view-appearance" aria-labelledby="appearance-view-heading">
           <div class="view-header">
             <div>
               <p class="view-eyebrow">Customise</p>
-              <h2 class="view-title">Appearance</h2>
-              <p class="view-subtitle">Choose how Linkloom looks for you, and pick a theme for your public page.</p>
+              <h2 class="view-title" id="appearance-view-heading">Appearance</h2>
+              <p class="view-subtitle">Style your public page and preview changes live. Dashboard app colours are separate.</p>
             </div>
           </div>
 
-          <div class="appearance-grid">
-            <div class="card appearance-card">
-              <div class="card-header-row">
-                <div>
-                  <h2 class="card-title">Dashboard theme</h2>
-                  <p class="card-subtitle">This changes how the app looks for you.</p>
+          <div class="appearance-layout">
+            <div class="appearance-controls-col">
+              <div class="card appearance-card">
+                <div class="card-header-row">
+                  <div>
+                    <h2 class="card-title">Dashboard theme</h2>
+                    <p class="card-subtitle">App-only preferences. Saved on this device; never changes your public page.</p>
+                  </div>
+                </div>
+
+                <div class="appearance-block">
+                  <p class="appearance-block-label">Colour mode</p>
+                  <div class="mode-options" id="mode-options">
+                    <label class="mode-option">
+                      <input type="radio" name="colorMode" value="light" />
+                      <span class="mode-option-ui">
+                        <span class="mode-option-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M4.22 4.22l1.77 1.77M17.01 17.01l1.77 1.77M2.5 12H5M19 12h2.5M4.22 19.78l1.77-1.77M17.01 6.99l1.77-1.77"/></svg></span>
+                        <span class="mode-option-label">Light</span>
+                      </span>
+                    </label>
+                    <label class="mode-option">
+                      <input type="radio" name="colorMode" value="dark" />
+                      <span class="mode-option-ui">
+                        <span class="mode-option-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3c.2 0 .4 0 .6.02A7 7 0 0 0 21 12.17c0 .21 0 .42-.01.62Z"/></svg></span>
+                        <span class="mode-option-label">Dark</span>
+                      </span>
+                    </label>
+                    <label class="mode-option">
+                      <input type="radio" name="colorMode" value="system" />
+                      <span class="mode-option-ui">
+                        <span class="mode-option-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8"/></svg></span>
+                        <span class="mode-option-label">System</span>
+                      </span>
+                    </label>
+                  </div>
+                </div>
+
+                <div class="appearance-divider"></div>
+
+                <div class="appearance-block">
+                  <p class="appearance-block-label">Dashboard accent colour</p>
+                  <p class="appearance-block-hint">Used for dashboard buttons and highlights only.</p>
+                  <div class="accent-options" id="accent-options">
+                    <button type="button" class="accent-swatch" data-accent="sage" style="--swatch:#5f7a6a" aria-label="Sage accent" aria-pressed="false"><span class="accent-swatch-dot"></span><span class="accent-swatch-name">Sage</span></button>
+                    <button type="button" class="accent-swatch" data-accent="slate" style="--swatch:#5f6f82" aria-label="Slate accent" aria-pressed="false"><span class="accent-swatch-dot"></span><span class="accent-swatch-name">Slate</span></button>
+                    <button type="button" class="accent-swatch" data-accent="dusk" style="--swatch:#7a6a86" aria-label="Dusk accent" aria-pressed="false"><span class="accent-swatch-dot"></span><span class="accent-swatch-name">Dusk</span></button>
+                    <button type="button" class="accent-swatch" data-accent="sand" style="--swatch:#8a7662" aria-label="Sand accent" aria-pressed="false"><span class="accent-swatch-dot"></span><span class="accent-swatch-name">Sand</span></button>
+                    <button type="button" class="accent-swatch" data-accent="ocean" style="--swatch:#567a86" aria-label="Ocean accent" aria-pressed="false"><span class="accent-swatch-dot"></span><span class="accent-swatch-name">Ocean</span></button>
+                    <button type="button" class="accent-swatch" data-accent="forest" style="--swatch:#4f7a63" aria-label="Forest accent" aria-pressed="false"><span class="accent-swatch-dot"></span><span class="accent-swatch-name">Forest</span></button>
+                    <button type="button" class="accent-swatch" data-accent="rose" style="--swatch:#9a6f73" aria-label="Rose accent" aria-pressed="false"><span class="accent-swatch-dot"></span><span class="accent-swatch-name">Rose</span></button>
+                    <button type="button" class="accent-swatch" data-accent="terracotta" style="--swatch:#b06a5a" aria-label="Terracotta accent" aria-pressed="false"><span class="accent-swatch-dot"></span><span class="accent-swatch-name">Terracotta</span></button>
+                  </div>
                 </div>
               </div>
 
-              <div class="appearance-block">
-                <p class="appearance-block-label">Colour mode</p>
-                <div class="mode-options" id="mode-options">
-                  <label class="mode-option">
-                    <input type="radio" name="colorMode" value="light" />
-                    <span class="mode-option-ui">
-                      <span class="mode-option-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M4.22 4.22l1.77 1.77M17.01 17.01l1.77 1.77M2.5 12H5M19 12h2.5M4.22 19.78l1.77-1.77M17.01 6.99l1.77-1.77"/></svg></span>
-                      <span class="mode-option-label">Light</span>
-                    </span>
-                  </label>
-                  <label class="mode-option">
-                    <input type="radio" name="colorMode" value="dark" />
-                    <span class="mode-option-ui">
-                      <span class="mode-option-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3c.2 0 .4 0 .6.02A7 7 0 0 0 21 12.17c0 .21 0 .42-.01.62Z"/></svg></span>
-                      <span class="mode-option-label">Dark</span>
-                    </span>
-                  </label>
-                  <label class="mode-option">
-                    <input type="radio" name="colorMode" value="system" />
-                    <span class="mode-option-ui">
-                      <span class="mode-option-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8"/></svg></span>
-                      <span class="mode-option-label">System</span>
-                    </span>
-                  </label>
+              <form id="appearance-form" class="card appearance-card" novalidate>
+                <div class="card-header-row">
+                  <div>
+                    <h2 class="card-title">Public page appearance</h2>
+                    <p class="card-subtitle">Shown to everyone visiting <span id="appearance-public-handle">@username</span>. Click Save appearance to apply.</p>
+                  </div>
+                  <span class="badge badge-green" id="profile-theme-saved-badge">Saved</span>
                 </div>
-              </div>
 
-              <div class="appearance-divider"></div>
-
-              <div class="appearance-block">
-                <p class="appearance-block-label">Accent colour</p>
-                <p class="appearance-block-hint">Used for buttons, highlights, and small details.</p>
-                <div class="accent-options" id="accent-options">
-                  <button type="button" class="accent-swatch" data-accent="sage" style="--swatch:#5f7a6a" aria-label="Sage accent" aria-pressed="false"><span class="accent-swatch-dot"></span><span class="accent-swatch-name">Sage</span></button>
-                  <button type="button" class="accent-swatch" data-accent="slate" style="--swatch:#5f6f82" aria-label="Slate accent" aria-pressed="false"><span class="accent-swatch-dot"></span><span class="accent-swatch-name">Slate</span></button>
-                  <button type="button" class="accent-swatch" data-accent="dusk" style="--swatch:#7a6a86" aria-label="Dusk accent" aria-pressed="false"><span class="accent-swatch-dot"></span><span class="accent-swatch-name">Dusk</span></button>
-                  <button type="button" class="accent-swatch" data-accent="sand" style="--swatch:#8a7662" aria-label="Sand accent" aria-pressed="false"><span class="accent-swatch-dot"></span><span class="accent-swatch-name">Sand</span></button>
-                  <button type="button" class="accent-swatch" data-accent="ocean" style="--swatch:#567a86" aria-label="Ocean accent" aria-pressed="false"><span class="accent-swatch-dot"></span><span class="accent-swatch-name">Ocean</span></button>
-                  <button type="button" class="accent-swatch" data-accent="forest" style="--swatch:#4f7a63" aria-label="Forest accent" aria-pressed="false"><span class="accent-swatch-dot"></span><span class="accent-swatch-name">Forest</span></button>
-                  <button type="button" class="accent-swatch" data-accent="rose" style="--swatch:#9a6f73" aria-label="Rose accent" aria-pressed="false"><span class="accent-swatch-dot"></span><span class="accent-swatch-name">Rose</span></button>
-                  <button type="button" class="accent-swatch" data-accent="terracotta" style="--swatch:#b06a5a" aria-label="Terracotta accent" aria-pressed="false"><span class="accent-swatch-dot"></span><span class="accent-swatch-name">Terracotta</span></button>
+                <div class="appearance-block">
+                  <p class="appearance-block-label">Profile theme</p>
+                  <div class="profile-theme-grid" id="profile-theme-grid">
+                    <!-- rendered by JS -->
+                  </div>
                 </div>
-              </div>
+
+                <div class="appearance-divider"></div>
+
+                <div class="appearance-block appearance-field-block">
+                  <div class="field">
+                    <div class="field-label-row">
+                      <label class="field-label" for="bg-color-input">Background colour</label>
+                      <button type="button" class="btn-link-reset" id="bg-color-reset">Use theme default</button>
+                    </div>
+                    <div class="color-input-row">
+                      <input type="color" class="color-picker" id="bg-color-picker" value="#f4f6f4" aria-label="Pick background colour" />
+                      <input type="text" class="input" id="bg-color-input" placeholder="Theme default" maxlength="7" spellcheck="false" autocomplete="off" />
+                    </div>
+                    <p class="field-hint" id="bg-color-hint">Leave blank to use your theme's background colour.</p>
+                    <p class="field-error" id="bg-color-error"></p>
+                  </div>
+
+                  <div class="field">
+                    <div class="field-label-row">
+                      <label class="field-label" for="text-color-input">Text colour</label>
+                      <button type="button" class="btn-link-reset" id="text-color-reset">Use theme default</button>
+                    </div>
+                    <div class="color-input-row">
+                      <input type="color" class="color-picker" id="text-color-picker" value="#1f2a26" aria-label="Pick text colour" />
+                      <input type="text" class="input" id="text-color-input" placeholder="Theme default" maxlength="7" spellcheck="false" autocomplete="off" />
+                    </div>
+                    <p class="field-hint" id="text-color-hint">Leave blank to use your theme's text colour.</p>
+                    <p class="field-error" id="text-color-error"></p>
+                  </div>
+                </div>
+
+                <div class="appearance-divider"></div>
+
+                <div class="appearance-block">
+                  <p class="appearance-block-label">Button style</p>
+                  <div class="segmented-control segmented-three" role="radiogroup" aria-label="Button style">
+                    <label class="segment-option">
+                      <input type="radio" name="buttonStyle" value="solid" />
+                      <span class="segment-ui">Solid</span>
+                    </label>
+                    <label class="segment-option">
+                      <input type="radio" name="buttonStyle" value="outline" />
+                      <span class="segment-ui">Outline</span>
+                    </label>
+                    <label class="segment-option">
+                      <input type="radio" name="buttonStyle" value="soft" />
+                      <span class="segment-ui">Soft</span>
+                    </label>
+                  </div>
+
+                  <p class="appearance-block-label appearance-sub-label">Button shape</p>
+                  <div class="segmented-control segmented-three" role="radiogroup" aria-label="Button shape">
+                    <label class="segment-option">
+                      <input type="radio" name="buttonShape" value="rounded" />
+                      <span class="segment-ui">Rounded</span>
+                    </label>
+                    <label class="segment-option">
+                      <input type="radio" name="buttonShape" value="pill" />
+                      <span class="segment-ui">Pill</span>
+                    </label>
+                    <label class="segment-option">
+                      <input type="radio" name="buttonShape" value="square" />
+                      <span class="segment-ui">Square</span>
+                    </label>
+                  </div>
+                </div>
+
+                <div class="appearance-divider"></div>
+
+                <div class="appearance-actions-block">
+                  <p class="form-actions-note" id="appearance-save-note" aria-live="polite"></p>
+                  <div class="appearance-buttons">
+                    <button type="button" class="btn btn-secondary" id="appearance-reset-btn">Reset to theme defaults</button>
+                    <button type="submit" class="btn btn-primary" id="appearance-save-btn">
+                      <span class="btn-label">Save appearance</span>
+                    </button>
+                  </div>
+                </div>
+              </form>
             </div>
 
-            <div class="card appearance-card">
+            <div class="card appearance-preview-card">
               <div class="card-header-row">
                 <div>
-                  <h2 class="card-title">Public page theme</h2>
-                  <p class="card-subtitle">This is the look visitors see on your public profile.</p>
+                  <h2 class="card-title">Live preview</h2>
+                  <p class="card-subtitle">Updates as you change settings.</p>
                 </div>
-                <span class="badge" id="profile-theme-saved-badge">Saved</span>
               </div>
-
-              <div class="appearance-block">
-                <div class="profile-theme-grid" id="profile-theme-grid">
-                  <!-- rendered by JS -->
+              <div class="preview-frame-wrap">
+                <div class="phone-preview" id="appearance-preview">
+                  <div class="phone-preview-inner" id="appearance-preview-inner">
+                    <!-- rendered by JS -->
+                  </div>
                 </div>
               </div>
             </div>
           </div>
         </section>
+
         <!-- SETTINGS -->
-        <section class="dash-view" id="view-settings">
+        <section class="dash-view" id="view-settings" aria-labelledby="settings-view-heading">
           <div class="view-header">
             <div>
               <p class="view-eyebrow">Account</p>
-              <h2 class="view-title">Settings</h2>
-              <p class="view-subtitle">Manage your account details and session.</p>
+              <h2 class="view-title" id="settings-view-heading">Settings</h2>
+              <p class="view-subtitle">Manage your account details, security, and session.</p>
             </div>
           </div>
 
@@ -424,15 +630,20 @@
                   <h2 class="card-title">Account details</h2>
                   <p class="card-subtitle">Your basic account information.</p>
                 </div>
+                <button type="button" class="btn btn-ghost btn-sm" id="settings-edit-profile-btn">Edit profile</button>
               </div>
               <div class="settings-list">
                 <div class="settings-row">
-                  <span class="settings-row-label">Email</span>
-                  <span class="settings-row-value" id="settings-email">—</span>
+                  <span class="settings-row-label">Full name</span>
+                  <span class="settings-row-value" id="settings-name">—</span>
                 </div>
                 <div class="settings-row">
                   <span class="settings-row-label">Username</span>
                   <span class="settings-row-value" id="settings-username">—</span>
+                </div>
+                <div class="settings-row">
+                  <span class="settings-row-label">Email</span>
+                  <span class="settings-row-value" id="settings-email">—</span>
                 </div>
                 <div class="settings-row">
                   <span class="settings-row-label">Member since</span>
@@ -450,19 +661,118 @@
               </div>
               <div class="settings-public-link">
                 <div class="page-summary-link-box">
-                  <span class="page-summary-link-url" id="settings-public-url">linkloom.app/username</span>
-                  <button class="btn btn-ghost btn-sm" id="copy-link-btn-settings" type="button">
+                  <span class="page-summary-link-url" id="settings-public-url">https://example.com/@username</span>
+                  <button type="button" class="btn btn-ghost btn-sm" id="copy-link-btn-settings">
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
                     <span>Copy</span>
                   </button>
                 </div>
                 <div class="settings-public-actions">
                   <a class="btn btn-secondary btn-sm" id="settings-view-page" href="#" target="_blank" rel="noopener noreferrer">Open public page</a>
+                  <button type="button" class="btn btn-secondary btn-sm" id="settings-share-btn">Share page</button>
                 </div>
               </div>
             </div>
 
-            <div class="card settings-card settings-card-danger">
+            <div class="card settings-card">
+              <div class="card-header-row">
+                <div>
+                  <h2 class="card-title">Change email</h2>
+                  <p class="card-subtitle">Use a new email address to sign in and request password resets.</p>
+                </div>
+              </div>
+              <form id="email-form" class="settings-form" novalidate>
+                <div class="field">
+                  <label class="field-label" for="email-new">New email address</label>
+                  <input class="input" type="email" id="email-new" name="email" autocomplete="email" placeholder="you@example.com" required />
+                  <p class="field-error" id="email-new-error"></p>
+                </div>
+                <div class="field">
+                  <label class="field-label" for="email-password">Current password</label>
+                  <input class="input" type="password" id="email-password" name="password" autocomplete="current-password" placeholder="Confirm your password" required />
+                  <p class="field-error" id="email-password-error"></p>
+                </div>
+                <div class="form-actions">
+                  <p class="form-actions-note" id="email-save-note" aria-live="polite"></p>
+                  <button type="submit" class="btn btn-primary" id="email-save-btn"><span class="btn-label">Update email</span></button>
+                </div>
+              </form>
+            </div>
+
+            <div class="card settings-card">
+              <div class="card-header-row">
+                <div>
+                  <h2 class="card-title">Change password</h2>
+                  <p class="card-subtitle">Changing your password signs out all other devices.</p>
+                </div>
+              </div>
+              <form id="password-form" class="settings-form" novalidate>
+                <div class="field">
+                  <label class="field-label" for="password-current">Current password</label>
+                  <input class="input" type="password" id="password-current" name="currentPassword" autocomplete="current-password" required />
+                  <p class="field-error" id="password-current-error"></p>
+                </div>
+                <div class="field">
+                  <label class="field-label" for="password-new">New password</label>
+                  <input class="input" type="password" id="password-new" name="newPassword" autocomplete="new-password" minlength="8" maxlength="128" required />
+                  <p class="field-hint">At least 8 characters.</p>
+                  <p class="field-error" id="password-new-error"></p>
+                </div>
+                <div class="field">
+                  <label class="field-label" for="password-confirm">Confirm new password</label>
+                  <input class="input" type="password" id="password-confirm" name="confirmNewPassword" autocomplete="new-password" required />
+                  <p class="field-error" id="password-confirm-error"></p>
+                </div>
+                <div class="form-actions">
+                  <p class="form-actions-note" id="password-save-note" aria-live="polite"></p>
+                  <button type="submit" class="btn btn-primary" id="password-save-btn"><span class="btn-label">Change password</span></button>
+                </div>
+              </form>
+            </div>
+
+            <div class="card settings-card">
+              <div class="card-header-row">
+                <div>
+                  <h2 class="card-title">Security &amp; sessions</h2>
+                  <p class="card-subtitle">Real controls for your active sign-ins and password recovery.</p>
+                </div>
+                <button type="button" class="btn btn-ghost btn-sm" id="security-refresh-btn">Refresh</button>
+              </div>
+              <div class="settings-form settings-security-body">
+                <div class="security-status-row">
+                  <div>
+                    <p class="security-status-title" id="security-sessions-count">Checking active sessions…</p>
+                    <p class="security-status-sub" id="security-session-note">Session cookies are HTTP-only and tied to this browser.</p>
+                  </div>
+                </div>
+
+                <form id="revoke-sessions-form" class="settings-inline-form" novalidate>
+                  <div class="field">
+                    <label class="field-label" for="revoke-password">Sign out other devices</label>
+                    <p class="field-hint">Enter your password to end every other active session on your account.</p>
+                    <input class="input" type="password" id="revoke-password" autocomplete="current-password" placeholder="Your password" required />
+                    <p class="field-error" id="revoke-password-error"></p>
+                  </div>
+                  <div class="form-actions">
+                    <p class="form-actions-note" id="revoke-sessions-note" aria-live="polite"></p>
+                    <button type="submit" class="btn btn-secondary" id="revoke-sessions-btn"><span class="btn-label">Sign out other sessions</span></button>
+                  </div>
+                </form>
+
+                <div class="form-divider"></div>
+
+                <div class="security-reset-row">
+                  <p class="settings-session-note">Need a single-use 30-minute reset link for <strong id="security-email">your email</strong>?</p>
+                  <button type="button" class="btn btn-secondary btn-sm" id="settings-reset-link-btn">Generate reset link</button>
+                </div>
+                <div class="reset-link-box settings-reset-box" id="settings-reset-result" style="display:none;">
+                  <p class="reset-link-label">Your single-use reset link (expires in 30 minutes):</p>
+                  <a id="settings-reset-link" class="reset-link-url" href="#" target="_blank" rel="noopener noreferrer"></a>
+                </div>
+              </div>
+            </div>
+
+            <div class="card settings-card">
               <div class="card-header-row">
                 <div>
                   <h2 class="card-title">Session</h2>
@@ -470,9 +780,34 @@
                 </div>
               </div>
               <div class="settings-session-row">
-                <p class="settings-session-note">You'll need your email and password to log back in.</p>
-                <button class="btn btn-secondary" id="logout-btn-settings">Log out</button>
+                <p class="settings-session-note">You'll need your email/username and password to log back in.</p>
+                <button type="button" class="btn btn-secondary" id="logout-btn-settings">Log out</button>
               </div>
+            </div>
+
+            <div class="card settings-card danger-zone-card">
+              <div class="card-header-row">
+                <div>
+                  <h2 class="card-title danger-title">Delete account</h2>
+                  <p class="card-subtitle">Permanently delete your account, public page, and all links. This cannot be undone.</p>
+                </div>
+              </div>
+              <form id="delete-account-form" class="settings-form settings-form-padded" novalidate>
+                <div class="field">
+                  <label class="field-label" for="delete-password">Password</label>
+                  <input class="input" type="password" id="delete-password" autocomplete="current-password" placeholder="Your current password" required />
+                  <p class="field-error" id="delete-password-error"></p>
+                </div>
+                <div class="field">
+                  <label class="field-label" for="delete-confirmation">Confirmation</label>
+                  <input class="input" type="text" id="delete-confirmation" placeholder="Type DELETE to confirm" autocomplete="off" required />
+                  <p class="field-error" id="delete-confirmation-error"></p>
+                </div>
+                <div class="form-actions">
+                  <p class="form-actions-note" id="delete-account-note" aria-live="polite"></p>
+                  <button type="submit" class="btn btn-danger-solid" id="delete-account-btn"><span class="btn-label">Delete my account</span></button>
+                </div>
+              </form>
             </div>
           </div>
         </section>
@@ -485,10 +820,10 @@
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="link-modal-title">
       <div class="modal-header">
         <div>
-          <h2 id="link-modal-title">Add a link</h2>
+          <h2 id="link-modal-title">Add new link</h2>
           <p id="link-modal-sub">Add something you want to share on your page.</p>
         </div>
-        <button class="btn-icon" id="link-modal-close" aria-label="Close">
+        <button type="button" class="btn-icon" id="link-modal-close" aria-label="Close">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
         </button>
       </div>

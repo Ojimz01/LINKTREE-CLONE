@@ -1,16 +1,17 @@
 ﻿require('dotenv').config();
 const path = require('path');
 const fs = require('fs');
-const { randomUUID } = require('node:crypto');
+const { randomUUID, randomBytes, createHash } = require('node:crypto');
 const express = require('express');
 const session = require('express-session');
 const helmet = require('helmet');
-const { rateLimit } = require('express-rate-limit');
+const { rateLimit, ipKeyGenerator } = require('express-rate-limit');
 const bcrypt = require('bcryptjs');
 const multer = require('multer');
 const { put, del } = require('@vercel/blob');
 
 const db = require('./src/db');
+const { buildAppearance } = require('./src/appearance');
 const SqliteSessionStore = require('./src/session-store');
 const PostgresSessionStore = require('./src/postgres-session-store');
 const PostgresRateLimitStore = require('./src/postgres-rate-limit-store');
@@ -18,12 +19,19 @@ const { requireAuth, getCurrentUser, sanitizeUser } = require('./src/auth');
 const {
   registerSchema,
   loginSchema,
+  forgotPasswordSchema,
+  resetPasswordSchema,
+  changePasswordSchema,
+  deleteAccountSchema,
+  changeEmailSchema,
+  revokeSessionsSchema,
   profileSchema,
   linkSchema,
   linkUpdateSchema,
   reorderSchema,
   normalizeUsername,
   formatZodError,
+  formatZodFields,
 } = require('./src/validation');
 
 const app = express();
@@ -82,9 +90,29 @@ app.use(session({
   }
 }));
 
+const isTest = process.env.NODE_ENV === 'test';
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 30,
+  max: isTest ? 2000 : 30,
+  ...(db.isPostgres ? { store: new PostgresRateLimitStore() } : {}),
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Too many attempts. Please try again later.' }
+});
+
+const forgotPasswordLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: isTest ? 2000 : 10,
+  ...(db.isPostgres ? { store: new PostgresRateLimitStore() } : {}),
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Too many attempts. Please try again later.' }
+});
+
+const accountSecurityLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: isTest ? 2000 : 40,
+  keyGenerator: (req) => `acctsec:${ipKeyGenerator(req.ip || 'unknown')}`,
   ...(db.isPostgres ? { store: new PostgresRateLimitStore() } : {}),
   standardHeaders: true,
   legacyHeaders: false,
@@ -97,7 +125,14 @@ app.get('/favicon.ico', (req, res) => {
   return res.sendFile(path.join(__dirname, 'public', 'favicon.svg'));
 });
 
-// Static
+// Static (dashboard shell always goes through its auth guard; legacy aliases redirect to /dashboard)
+app.get(['/dashboard.html', '/public/dashboard.html', '/public/dashboard'], (req, res) => {
+  if (!req.session.userId) {
+    const next = encodeURIComponent(req.originalUrl || '/dashboard');
+    return res.redirect(`/login?next=${next}`);
+  }
+  return res.redirect('/dashboard');
+});
 app.use('/public', express.static(path.join(__dirname, 'public'), {
   extensions: ['html'],
   etag: true,
@@ -181,6 +216,10 @@ function serializeProfile(row) {
     bio: row.bio || '',
     avatarUrl: row.avatar_url || '',
     theme: row.theme || 'sage',
+    bgColor: row.bg_color || '',
+    textColor: row.text_color || '',
+    buttonStyle: row.button_style || 'solid',
+    buttonShape: row.button_shape || 'rounded',
     published: !!row.published,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -227,6 +266,69 @@ async function ensureUniqueUsername(desired, excludeUserId = null) {
     const suffix = String(n);
     candidate = `${base.slice(0, 30 - suffix.length - 1)}-${suffix}`;
   }
+}
+
+function isValidUsernameFormat(username) {
+  return /^[a-z0-9](?:[a-z0-9_-]{1,28}[a-z0-9])$/.test(username);
+}
+
+function normalizeIdentifier(value) {
+  return String(value || '').trim();
+}
+
+function looksLikeEmail(value) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(value || '').trim());
+}
+
+function hashResetToken(token) {
+  return createHash('sha256').update(String(token)).digest('hex');
+}
+
+function getBaseUrl(req) {
+  const configured = String(process.env.BASE_URL || '').trim().replace(/\/+$/, '');
+  if (configured && !/localhost|127\.0\.0\.1/i.test(configured)) return configured;
+  // Prefer platform-provided origins over request Host headers to prevent host-header poisoning on reset links.
+  if (process.env.VERCEL_PROJECT_PRODUCTION_URL) return `https://${String(process.env.VERCEL_PROJECT_PRODUCTION_URL).replace(/^https?:\/\//, '').replace(/\/+$/, '')}`;
+  if (process.env.VERCEL_URL) return `https://${String(process.env.VERCEL_URL).replace(/^https?:\/\//, '').replace(/\/+$/, '')}`;
+  return `${req.protocol}://${req.get('host')}`;
+}
+
+function canExposePublicResetLinks() {
+  // Without an email provider, returning a reset link to an unauthenticated caller in production
+  // would allow anyone who knows an email address to take over that account.
+  if (process.env.NODE_ENV !== 'production') return true;
+  return process.env.ALLOW_PUBLIC_RESET_LINKS === 'true';
+}
+
+async function clearExpiredResetTokens() {
+  try {
+    await db.prepare('DELETE FROM password_reset_tokens WHERE expires_at <= ? OR used_at IS NOT NULL').run(Date.now());
+  } catch (err) {
+    console.error('Could not clear expired password reset tokens.', err);
+  }
+}
+
+async function createPasswordResetToken(userId) {
+  const token = randomBytes(32).toString('hex');
+  const tokenHash = hashResetToken(token);
+  const id = randomUUID();
+  const expiresAt = Date.now() + (1000 * 60 * 30);
+  await db.prepare('DELETE FROM password_reset_tokens WHERE user_id = ? OR expires_at <= ? OR used_at IS NOT NULL').run(userId, Date.now());
+  await db.prepare(`
+    INSERT INTO password_reset_tokens (id, user_id, token_hash, expires_at, used_at)
+    VALUES (?, ?, ?, ?, NULL)
+  `).run(id, userId, tokenHash, expiresAt);
+  return { token, expiresAt };
+}
+
+async function findValidResetToken(token) {
+  const tokenHash = hashResetToken(token);
+  return db.prepare(`
+    SELECT prt.id, prt.user_id as "userId", prt.expires_at as "expiresAt", u.email
+    FROM password_reset_tokens prt
+    JOIN users u ON u.id = prt.user_id
+    WHERE prt.token_hash = ? AND prt.used_at IS NULL
+  `).get(tokenHash);
 }
 
 function establishAuthenticatedSession(req, userId) {
@@ -291,11 +393,23 @@ async function registerAccount(req, res) {
 app.post('/api/auth/login', authLimiter, async (req, res) => {
   const parsed = loginSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: formatZodError(parsed.error) });
-  const { email, password } = parsed.data;
+  const identifier = normalizeIdentifier(parsed.data.identifier || parsed.data.email).toLowerCase();
+  const { password } = parsed.data;
 
-  const row = await db.prepare('SELECT id, password_hash FROM users WHERE email = ?').get(email);
+  let row;
+  if (looksLikeEmail(identifier)) {
+    row = await db.prepare('SELECT id, password_hash FROM users WHERE email = ?').get(identifier);
+  } else {
+    row = await db.prepare(`
+      SELECT u.id, u.password_hash
+      FROM users u
+      JOIN profiles p ON p.user_id = u.id
+      WHERE p.username = ?
+    `).get(normalizeUsername(identifier));
+  }
+
   if (!row || !bcrypt.compareSync(password, row.password_hash)) {
-    return res.status(401).json({ error: 'Incorrect email or password.' });
+    return res.status(401).json({ error: 'Incorrect email/username or password.' });
   }
   try {
     await establishAuthenticatedSession(req, row.id);
@@ -318,6 +432,273 @@ app.post('/api/auth/logout', (req, res) => {
   });
 });
 
+app.post('/api/auth/forgot-password', forgotPasswordLimiter, async (req, res) => {
+  const parsed = forgotPasswordSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: formatZodError(parsed.error) });
+  const { email } = parsed.data;
+
+  const exposeLink = canExposePublicResetLinks();
+  const genericResponse = {
+    ok: true,
+    message: exposeLink
+      ? 'If an account matches that email address, a password reset link is available below.'
+      : 'If an account matches that email address, a single-use reset link can be generated from Settings → Security while signed in on another device.',
+    resetUrl: null,
+    expiresAt: null,
+    delivery: exposeLink ? 'link' : 'self-service',
+  };
+
+  // Production with no email delivery: never reveal or mint reset tokens for unauthenticated callers.
+  if (!exposeLink) {
+    hashResetToken(randomBytes(32).toString('hex')); // keep CPU work comparable for both branches
+    return res.json(genericResponse);
+  }
+
+  const user = await db.prepare('SELECT id, email FROM users WHERE email = ?').get(email);
+  if (!user) {
+    hashResetToken(randomBytes(32).toString('hex'));
+    // Identical response shape to the known-email non-token response to avoid enumeration.
+    return res.json(genericResponse);
+  }
+
+  try {
+    await clearExpiredResetTokens();
+    const { token, expiresAt } = await createPasswordResetToken(user.id);
+    const resetUrl = `${getBaseUrl(req)}/reset-password?token=${encodeURIComponent(token)}`;
+    // Local/dev fallback: no paid email service is configured in this project.
+    // The link is returned so the flow is fully testable without external services.
+    return res.json({
+      ...genericResponse,
+      resetUrl,
+      expiresAt: new Date(expiresAt).toISOString(),
+    });
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ error: 'Could not start the password reset flow. Please try again.' });
+  }
+});
+
+// Authenticated self-service reset link generation (safe without email because the caller is signed in).
+app.post('/api/auth/reset-link', accountSecurityLimiter, requireAuth, async (req, res) => {
+  try {
+    const user = await db.prepare('SELECT id, email FROM users WHERE id = ?').get(req.session.userId);
+    if (!user) return res.status(404).json({ error: 'Account not found.' });
+    await clearExpiredResetTokens();
+    const { token, expiresAt } = await createPasswordResetToken(user.id);
+    const resetUrl = `${getBaseUrl(req)}/reset-password?token=${encodeURIComponent(token)}`;
+    return res.json({
+      ok: true,
+      resetUrl,
+      expiresAt: new Date(expiresAt).toISOString(),
+      delivery: 'self-service',
+    });
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ error: 'Could not generate a reset link. Please try again.' });
+  }
+});
+
+app.post('/api/auth/reset-password', authLimiter, async (req, res) => {
+  const parsed = resetPasswordSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: formatZodError(parsed.error) });
+  const { token, password } = parsed.data;
+
+  const record = await findValidResetToken(token);
+  if (!record) {
+    return res.status(400).json({ error: 'This reset link is invalid or has expired.' });
+  }
+  if (Number(record.expiresAt) <= Date.now()) {
+    await db.prepare('DELETE FROM password_reset_tokens WHERE id = ?').run(record.id);
+    return res.status(400).json({ error: 'This reset link has expired. Please request a new one.' });
+  }
+
+  const passwordHash = bcrypt.hashSync(password, 12);
+  try {
+    if (db.isPostgres) {
+      await db.transaction(async (tx) => {
+        await tx.prepare('UPDATE users SET password_hash = ? WHERE id = ?').run(passwordHash, record.userId);
+        await tx.prepare('DELETE FROM password_reset_tokens WHERE user_id = ?').run(record.userId);
+        await tx.prepare('DELETE FROM sessions WHERE sess LIKE ?').run(`%"userId":"${record.userId}"%`);
+      })();
+    } else {
+      db.transaction(() => {
+        db.prepare('UPDATE users SET password_hash = ? WHERE id = ?').run(passwordHash, record.userId);
+        db.prepare('DELETE FROM password_reset_tokens WHERE user_id = ?').run(record.userId);
+        db.prepare('DELETE FROM sessions WHERE sess LIKE ?').run(`%"userId":"${record.userId}"%`);
+      })();
+    }
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ error: 'Could not reset your password. Please try again.' });
+  }
+
+  return res.json({ ok: true, message: 'Your password has been reset. You can now log in with your new password.' });
+});
+
+app.post('/api/auth/change-password', accountSecurityLimiter, requireAuth, async (req, res) => {
+  const parsed = changePasswordSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: formatZodError(parsed.error), fields: formatZodFields(parsed.error) });
+  const { currentPassword, newPassword } = parsed.data;
+
+  const user = await db.prepare('SELECT id, password_hash FROM users WHERE id = ?').get(req.session.userId);
+  if (!user || !bcrypt.compareSync(currentPassword, user.password_hash)) {
+    return res.status(401).json({ error: 'Your current password is incorrect.', fields: { currentPassword: 'Your current password is incorrect.' } });
+  }
+
+  const passwordHash = bcrypt.hashSync(newPassword, 12);
+  try {
+    if (db.isPostgres) {
+      await db.transaction(async (tx) => {
+        await tx.prepare('UPDATE users SET password_hash = ? WHERE id = ?').run(passwordHash, user.id);
+        await tx.prepare('DELETE FROM password_reset_tokens WHERE user_id = ?').run(user.id);
+        await tx.prepare('DELETE FROM sessions WHERE sess LIKE ?').run(`%"userId":"${user.id}"%`);
+      })();
+    } else {
+      db.transaction(() => {
+        db.prepare('UPDATE users SET password_hash = ? WHERE id = ?').run(passwordHash, user.id);
+        db.prepare('DELETE FROM password_reset_tokens WHERE user_id = ?').run(user.id);
+        db.prepare('DELETE FROM sessions WHERE sess LIKE ?').run(`%"userId":"${user.id}"%`);
+      })();
+    }
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ error: 'Could not change your password. Please try again.' });
+  }
+
+  try {
+    await establishAuthenticatedSession(req, user.id);
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ error: 'Password changed, but your session could not be refreshed. Please log in again.' });
+  }
+  return res.json({ ok: true, message: 'Your password has been changed. Other devices have been signed out.' });
+});
+
+app.post('/api/auth/change-email', accountSecurityLimiter, requireAuth, async (req, res) => {
+  const parsed = changeEmailSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: formatZodError(parsed.error), fields: formatZodFields(parsed.error) });
+  const { email, password } = parsed.data;
+
+  const user = await db.prepare('SELECT id, email, password_hash FROM users WHERE id = ?').get(req.session.userId);
+  if (!user || !bcrypt.compareSync(password, user.password_hash)) {
+    return res.status(401).json({ error: 'Password is incorrect.', fields: { password: 'Password is incorrect.' } });
+  }
+  if (user.email.toLowerCase() === email) {
+    return res.status(400).json({ error: 'That is already your email address.', fields: { email: 'That is already your email address.' } });
+  }
+  const taken = await db.prepare('SELECT id FROM users WHERE lower(email) = ?').get(email);
+  if (taken && taken.id !== user.id) {
+    return res.status(409).json({ error: 'An account with this email already exists.', fields: { email: 'An account with this email already exists.' } });
+  }
+
+  try {
+    await db.prepare('UPDATE users SET email = ? WHERE id = ?').run(email, user.id);
+  } catch (err) {
+    if (err.code === '23505' || String(err.message).includes('UNIQUE')) {
+      return res.status(409).json({ error: 'An account with this email already exists.' });
+    }
+    console.error(err);
+    return res.status(500).json({ error: 'Could not update your email. Please try again.' });
+  }
+
+  const fresh = sanitizeUser(await getCurrentUser(user.id));
+  return res.json({ ok: true, user: fresh, message: 'Your email address has been updated.' });
+});
+
+app.post('/api/auth/revoke-sessions', accountSecurityLimiter, requireAuth, async (req, res) => {
+  const parsed = revokeSessionsSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: formatZodError(parsed.error), fields: formatZodFields(parsed.error) });
+  const { password } = parsed.data;
+
+  const user = await db.prepare('SELECT id, password_hash FROM users WHERE id = ?').get(req.session.userId);
+  if (!user || !bcrypt.compareSync(password, user.password_hash)) {
+    return res.status(401).json({ error: 'Password is incorrect.', fields: { password: 'Password is incorrect.' } });
+  }
+
+  try {
+    const info = await db.prepare('DELETE FROM sessions WHERE sess LIKE ? AND sid <> ?')
+      .run(`%"userId":"${user.id}"%`, req.sessionID);
+    const revoked = Number(info.changes || 0);
+    return res.json({
+      ok: true,
+      revoked,
+      message: revoked > 0
+        ? `Signed out ${revoked} other ${revoked === 1 ? 'session' : 'sessions'}. This device stays signed in.`
+        : 'No other active sessions were found for your account.',
+    });
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ error: 'Could not sign out other sessions. Please try again.' });
+  }
+});
+
+app.get('/api/auth/sessions', requireAuth, async (req, res) => {
+  try {
+    const rows = await db.prepare('SELECT sid FROM sessions WHERE sess LIKE ? AND expire > ?')
+      .all(`%"userId":"${req.session.userId}"%`, Date.now());
+    return res.json({ ok: true, activeSessions: Array.isArray(rows) ? rows.length : 0 });
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ error: 'Could not load active sessions.' });
+  }
+});
+
+app.delete('/api/auth/account', accountSecurityLimiter, requireAuth, async (req, res) => {
+  const parsed = deleteAccountSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: formatZodError(parsed.error), fields: formatZodFields(parsed.error) });
+  const { password } = parsed.data;
+
+  const user = await db.prepare('SELECT id, password_hash FROM users WHERE id = ?').get(req.session.userId);
+  if (!user || !bcrypt.compareSync(password, user.password_hash)) {
+    return res.status(401).json({ error: 'Password is incorrect.', fields: { password: 'Password is incorrect.' } });
+  }
+
+  const profile = await getProfileByUserId(user.id);
+  try {
+    if (db.isPostgres) {
+      await db.transaction(async (tx) => {
+        await deleteAccountRows(tx, user.id, profile?.id);
+      })();
+    } else {
+      db.transaction(() => {
+        return deleteAccountRowsSync(user.id, profile?.id);
+      })();
+    }
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ error: 'Could not delete your account. Please try again.' });
+  }
+
+  if (profile?.avatar_url) {
+    try { await deleteUploadedAvatar(profile.avatar_url); } catch (err) { console.error('Account deleted but avatar cleanup failed.', err); }
+  }
+
+  return new Promise((resolve) => {
+    req.session.destroy((err) => {
+      if (err) console.error(err);
+      res.clearCookie('connect.sid');
+      res.json({ ok: true });
+      resolve();
+    });
+  });
+});
+
+async function deleteAccountRows(tx, userId, profileId) {
+  await tx.prepare('DELETE FROM password_reset_tokens WHERE user_id = ?').run(userId);
+  if (profileId) await tx.prepare('DELETE FROM links WHERE profile_id = ?').run(profileId);
+  await tx.prepare('DELETE FROM profiles WHERE user_id = ?').run(userId);
+  await tx.prepare('DELETE FROM sessions WHERE sess LIKE ?').run(`%"userId":"${userId}"%`);
+  await tx.prepare('DELETE FROM users WHERE id = ?').run(userId);
+}
+
+function deleteAccountRowsSync(userId, profileId) {
+  db.prepare('DELETE FROM password_reset_tokens WHERE user_id = ?').run(userId);
+  if (profileId) db.prepare('DELETE FROM links WHERE profile_id = ?').run(profileId);
+  db.prepare('DELETE FROM profiles WHERE user_id = ?').run(userId);
+  db.prepare('DELETE FROM sessions WHERE sess LIKE ?').run(`%"userId":"${userId}"%`);
+  db.prepare('DELETE FROM users WHERE id = ?').run(userId);
+}
+
 app.get('/api/auth/me', async (req, res) => {
   if (!req.session.userId) return res.json({ user: null });
   const user = sanitizeUser(await getCurrentUser(req.session.userId));
@@ -337,29 +718,49 @@ app.get('/api/profile', requireAuth, async (req, res) => {
 });
 
 app.put('/api/profile', requireAuth, async (req, res) => {
-  const parsed = profileSchema.safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ error: formatZodError(parsed.error) });
-  const { displayName, username, bio, theme, published } = parsed.data;
   const existing = await getProfileByUserId(req.session.userId);
   if (!existing) return res.status(404).json({ error: 'Profile not found.' });
 
+  // Merge omitted fields with stored values so partial updates never clobber
+  // profile fields or saved appearance settings.
+  const body = req.body && typeof req.body === 'object' ? req.body : {};
+  const candidate = {
+    displayName: body.displayName !== undefined ? body.displayName : existing.display_name,
+    username: body.username !== undefined ? body.username : existing.username,
+    bio: body.bio !== undefined ? body.bio : (existing.bio || ''),
+    theme: body.theme !== undefined ? body.theme : (existing.theme || 'sage'),
+    bgColor: body.bgColor !== undefined ? body.bgColor : (existing.bg_color || ''),
+    textColor: body.textColor !== undefined ? body.textColor : (existing.text_color || ''),
+    buttonStyle: body.buttonStyle !== undefined ? body.buttonStyle : (existing.button_style || 'solid'),
+    buttonShape: body.buttonShape !== undefined ? body.buttonShape : (existing.button_shape || 'rounded'),
+    published: typeof body.published === 'boolean' ? body.published : undefined,
+  };
+
+  const parsed = profileSchema.safeParse(candidate);
+  if (!parsed.success) return res.status(400).json({ error: formatZodError(parsed.error), fields: formatZodFields(parsed.error) });
+  const { displayName, username, bio, theme, bgColor, textColor, buttonStyle, buttonShape } = parsed.data;
+
   const conflict = await db.prepare('SELECT user_id FROM profiles WHERE username = ?').get(username);
   if (conflict && conflict.user_id !== req.session.userId) {
-    return res.status(409).json({ error: 'That username is already taken.' });
+    return res.status(409).json({ error: 'That username is already taken.', fields: { username: 'That username is already taken.' } });
   }
 
-  const nextPublished = typeof published === 'boolean' ? (published ? 1 : 0) : existing.published;
+  const nextPublished = typeof parsed.data.published === 'boolean'
+    ? (parsed.data.published ? 1 : 0)
+    : (existing.published ? 1 : 0);
+
   try {
     await db.prepare(`
       UPDATE profiles
-      SET display_name = ?, username = ?, bio = ?, theme = ?, published = ?, updated_at = datetime('now')
+      SET display_name = ?, username = ?, bio = ?, theme = ?, bg_color = ?, text_color = ?, button_style = ?, button_shape = ?, published = ?, updated_at = datetime('now')
       WHERE user_id = ?
-    `).run(displayName, username, bio || '', theme, nextPublished, req.session.userId);
+    `).run(displayName, username, bio || '', theme, bgColor || '', textColor || '', buttonStyle || 'solid', buttonShape || 'rounded', nextPublished, req.session.userId);
   } catch (err) {
     if (err.code === '23505' || String(err.message).includes('UNIQUE')) {
       return res.status(409).json({ error: 'That username is already taken.' });
     }
-    throw err;
+    console.error(err);
+    return res.status(500).json({ error: 'Could not save your profile. Please try again.' });
   }
 
   const profile = await getProfileByUserId(req.session.userId);
@@ -556,6 +957,10 @@ app.get('/api/public/:username', async (req, res) => {
       bio: profile.bio || '',
       avatarUrl: profile.avatar_url || '',
       theme: profile.theme || 'sage',
+      bgColor: profile.bg_color || '',
+      textColor: profile.text_color || '',
+      buttonStyle: profile.button_style || 'solid',
+      buttonShape: profile.button_shape || 'rounded',
     },
     links: links.map(l => ({ id: l.id, title: l.title, url: l.url, icon: l.icon || '' }))
   });
@@ -578,14 +983,24 @@ app.get('/register', (req, res) => {
   if (req.session.userId) return res.redirect('/dashboard');
   return sendPublicFile(res, 'register.html');
 });
-app.get('/dashboard', (req, res) => {
-  if (!req.session.userId) return res.redirect('/login');
-  return sendPublicFile(res, 'dashboard.html');
+app.get('/forgot-password', (req, res) => {
+  if (req.session.userId) return res.redirect('/dashboard');
+  return sendPublicFile(res, 'forgot-password.html');
 });
-app.get(/^\/dashboard(?:\/.*)?$/, (req, res) => {
-  if (!req.session.userId) return res.redirect('/login');
-  return sendPublicFile(res, 'dashboard.html');
+app.get('/reset-password', (req, res) => {
+  if (req.session.userId) return res.redirect('/dashboard');
+  return sendPublicFile(res, 'reset-password.html');
 });
+function sendDashboardShell(req, res) {
+  if (!req.session.userId) {
+    const next = encodeURIComponent(req.originalUrl || '/dashboard');
+    return res.redirect(`/login?next=${next}`);
+  }
+  res.set('Cache-Control', 'no-store');
+  return sendPublicFile(res, 'dashboard.html');
+}
+app.get('/dashboard', sendDashboardShell);
+app.get(/^\/dashboard(?:\/.*)?$/, sendDashboardShell);
 
 app.use(express.static(path.join(__dirname, 'public'), {
   etag: true,
@@ -594,16 +1009,26 @@ app.use(express.static(path.join(__dirname, 'public'), {
 
 // --- Public profile page (server-rendered for SEO/share metadata) ---
 function renderPublicProfilePage(req, res, profile, links) {
-  const theme = ['sage','slate','dusk','sand','ocean','forest','midnight'].includes(profile.theme) ? profile.theme : 'sage';
+  const appearance = buildAppearance({
+    theme: profile.theme,
+    bgColor: profile.bg_color,
+    textColor: profile.text_color,
+    buttonStyle: profile.button_style,
+    buttonShape: profile.button_shape,
+  });
+  const theme = appearance.theme;
+  const buttonStyle = appearance.buttonStyle;
+  const buttonShape = appearance.buttonShape;
   const displayName = esc(profile.display_name || profile.username);
   const username = esc(profile.username);
   const bio = esc(profile.bio || '');
   const avatarUrl = profile.avatar_url ? esc(profile.avatar_url) : '';
   const pageTitle = `${profile.display_name || profile.username} (@${profile.username}) | Linkloom`;
   const description = profile.bio ? esc(profile.bio.slice(0, 160)) : `See ${esc(profile.display_name || profile.username)}'s links on Linkloom.`;
-  const canonical = absoluteUrl(req, `/${encodeURIComponent(profile.username)}`);
+  const canonical = absoluteUrl(req, `/@${encodeURIComponent(profile.username)}`);
   const avatarAbsolute = avatarUrl ? absoluteUrl(req, avatarUrl) : absoluteUrl(req, '/assets/images/avatar-placeholder.svg');
   const initials = esc((profile.display_name || profile.username).trim().slice(0, 1).toUpperCase() || 'L');
+  const htmlStyleAttr = appearance.cssText ? ` style="${esc(appearance.cssText)}"` : '';
 
   const linksHtml = links.length
     ? links.map((l, i) => {
@@ -624,7 +1049,7 @@ function renderPublicProfilePage(req, res, profile, links) {
     : `<div class="p-avatar p-avatar-fallback" aria-hidden="true"><span>${initials}</span></div>`;
 
   const html = `<!doctype html>
-<html lang="en" data-theme="${theme}" data-page="public-profile">
+<html lang="en" data-theme="${theme}" data-page="public-profile" data-btn-style="${buttonStyle}" data-btn-shape="${buttonShape}"${htmlStyleAttr}>
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -641,7 +1066,7 @@ function renderPublicProfilePage(req, res, profile, links) {
   <meta name="twitter:title" content="${esc(pageTitle)}" />
   <meta name="twitter:description" content="${description}" />
   <meta name="twitter:image" content="${esc(avatarAbsolute)}" />
-  <meta name="theme-color" content="#5f7a6a" />
+  <meta name="theme-color" content="${esc(appearance.themeColor)}" />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -681,6 +1106,7 @@ function renderPublicProfilePage(req, res, profile, links) {
 </body>
 </html>`;
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-cache');
   return res.send(html);
 }
 
@@ -703,8 +1129,9 @@ function iconSvg(name) {
 
 function renderNotFoundPage(req, res) {
   res.status(404);
+  res.setHeader('Cache-Control', 'no-cache');
   return res.send(`<!doctype html>
-<html lang="en" data-theme="sage">
+<html lang="en" data-theme="sage" data-page="public-profile" data-btn-style="solid" data-btn-shape="rounded">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -722,9 +1149,9 @@ function renderNotFoundPage(req, res) {
     <main class="profile-shell not-found-shell">
       <p class="p-overline">404</p>
       <h1 class="p-name">This page doesn't exist.</h1>
-      <p class="p-bio" style="margin-top:10px;">The link may be mistyped, or the page may have been unpublished.</p>
+      <p class="p-bio" style="margin:12px auto 0;">The link may be mistyped, or the page may have been unpublished.</p>
       <div style="margin-top:28px;">
-        <a class="btn-primary" href="/" style="display:inline-flex;text-decoration:none;">Go to Linkloom</a>
+        <a class="btn btn-primary" href="/">Go to Linkloom</a>
       </div>
     </main>
   </div>
@@ -733,15 +1160,28 @@ function renderNotFoundPage(req, res) {
 }
 
 // Public profile catch-all (must be after other routes)
-app.get('/:username', async (req, res, next) => {
+async function handlePublicProfileRequest(req, res, next, rawUsername) {
   // avoid catching files with extensions
   if (req.path.includes('.')) return next();
-  const username = normalizeUsername(req.params.username);
-  if (!/^[a-z0-9](?:[a-z0-9_-]{1,28}[a-z0-9])$/.test(username)) return next();
+  const username = normalizeUsername(rawUsername);
+  if (!/^[a-z0-9](?:[a-z0-9_-]{1,28}[a-z0-9])$/.test(username)) return renderNotFoundPage(req, res);
   const profile = await getProfileByUsername(username);
   if (!profile || !profile.published) return renderNotFoundPage(req, res);
   const links = await getLinksByProfileId(profile.id, { includeDisabled: false });
   return renderPublicProfilePage(req, res, profile, links);
+}
+
+// Public profile routes (must be after other routes)
+app.get('/@:username', async (req, res, next) => {
+  return handlePublicProfileRequest(req, res, next, req.params.username);
+});
+
+app.get('/u/:username', async (req, res, next) => {
+  return handlePublicProfileRequest(req, res, next, req.params.username);
+});
+
+app.get('/:username', async (req, res, next) => {
+  return handlePublicProfileRequest(req, res, next, req.params.username);
 });
 
 // 404 for everything else

@@ -66,6 +66,56 @@
 .p-link-arrow { color: var(--p-muted); display: flex; align-items: center; justify-content: center; flex-shrink: 0; opacity: 0.7; transition: transform 180ms ease, opacity 180ms ease; }
 .p-link:hover .p-link-arrow { transform: translate(2px, -2px); opacity: 1; color: var(--p-accent); }
 
+/* Public button styles (solid / outline / soft) */
+html[data-page="public-profile"][data-btn-style="solid"] .p-link {
+  background: var(--p-accent); border-color: var(--p-accent); color: var(--p-accent-ink);
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--p-accent) 22%, transparent);
+}
+html[data-page="public-profile"][data-btn-style="solid"] .p-link:hover {
+  background: color-mix(in srgb, var(--p-accent) 90%, var(--p-accent-ink));
+  border-color: color-mix(in srgb, var(--p-accent) 90%, var(--p-accent-ink));
+  box-shadow: 0 10px 24px color-mix(in srgb, var(--p-accent) 26%, transparent);
+}
+html[data-page="public-profile"][data-btn-style="solid"] .p-link-icon {
+  background: color-mix(in srgb, var(--p-accent-ink) 18%, transparent); color: var(--p-accent-ink);
+}
+html[data-page="public-profile"][data-btn-style="solid"] .p-link-arrow,
+html[data-page="public-profile"][data-btn-style="solid"] .p-link:hover .p-link-arrow { color: var(--p-accent-ink); opacity: 0.9; }
+
+html[data-page="public-profile"][data-btn-style="soft"] .p-link {
+  background: color-mix(in srgb, var(--p-accent) 15%, var(--p-bg));
+  border-color: color-mix(in srgb, var(--p-accent) 14%, transparent); color: var(--p-ink);
+  box-shadow: none;
+}
+html[data-page="public-profile"][data-btn-style="soft"] .p-link:hover {
+  background: color-mix(in srgb, var(--p-accent) 22%, var(--p-bg));
+  border-color: color-mix(in srgb, var(--p-accent) 36%, transparent);
+}
+html[data-page="public-profile"][data-btn-style="soft"] .p-link-icon {
+  background: color-mix(in srgb, var(--p-accent) 16%, transparent); color: var(--p-accent);
+}
+html[data-page="public-profile"][data-btn-style="soft"] .p-link-title { color: var(--p-ink); }
+
+html[data-page="public-profile"][data-btn-style="outline"] .p-link {
+  background: color-mix(in srgb, var(--p-surface) 90%, transparent);
+  border: 1.5px solid var(--p-accent); color: var(--p-ink); box-shadow: none;
+}
+html[data-page="public-profile"][data-btn-style="outline"] .p-link:hover {
+  background: color-mix(in srgb, var(--p-accent) 9%, var(--p-surface));
+  border-color: var(--p-accent);
+}
+html[data-page="public-profile"][data-btn-style="outline"] .p-link-icon {
+  background: color-mix(in srgb, var(--p-accent) 12%, transparent); color: var(--p-accent);
+}
+
+/* Public button shapes (rounded / pill / square) */
+html[data-page="public-profile"][data-btn-shape="rounded"] .p-link { border-radius: 16px; }
+html[data-page="public-profile"][data-btn-shape="rounded"] .p-link-icon { border-radius: 11px; }
+html[data-page="public-profile"][data-btn-shape="pill"] .p-link { border-radius: 999px; }
+html[data-page="public-profile"][data-btn-shape="pill"] .p-link-icon { border-radius: 999px; }
+html[data-page="public-profile"][data-btn-shape="square"] .p-link { border-radius: 4px; }
+html[data-page="public-profile"][data-btn-shape="square"] .p-link-icon { border-radius: 3px; }
+
 @keyframes linkIn {
   from { opacity: 0; transform: translateY(10px); }
   to { opacity: 1; transform: translateY(0); }
@@ -73,7 +123,8 @@
 
 .p-empty {
   padding: 36px 24px; text-align: center; color: var(--p-muted);
-  border: 1px dashed var(--p-line); border-radius: 16px; background: rgba(255,255,255,0.3);
+  border: 1px dashed var(--p-line); border-radius: 16px;
+  background: color-mix(in srgb, var(--p-surface) 70%, transparent);
 }
 html[data-page="public-profile"][data-theme="midnight"] .p-empty { background: rgba(255,255,255,0.02); }
 

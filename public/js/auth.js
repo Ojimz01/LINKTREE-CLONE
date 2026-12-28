@@ -12,25 +12,31 @@
     window.addEventListener('linkloom:themechange', syncThemeBtn);
   }
 
-  // Password toggle
-  const passToggle = document.getElementById('password-toggle');
-  const passInput = document.getElementById('password');
-  if (passToggle && passInput) {
-    passToggle.addEventListener('click', () => {
-      const show = passInput.type === 'password';
-      passInput.type = show ? 'text' : 'password';
-      passToggle.setAttribute('aria-pressed', show ? 'true' : 'false');
-      passToggle.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
-    });
+  function bindPasswordToggle(toggleId, inputId) {
+    const passToggle = document.getElementById(toggleId);
+    const passInput = document.getElementById(inputId);
+    if (passToggle && passInput) {
+      passToggle.addEventListener('click', () => {
+        const show = passInput.type === 'password';
+        passInput.type = show ? 'text' : 'password';
+        passToggle.setAttribute('aria-pressed', show ? 'true' : 'false');
+        passToggle.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+      });
+    }
   }
+  bindPasswordToggle('password-toggle', 'password');
+  bindPasswordToggle('confirm-password-toggle', 'confirmPassword');
 
-  function showAlert(msg) {
+  function showAlert(msg, type) {
     const el = document.getElementById('auth-alert');
     if (!el) return;
-    el.textContent = msg;
+    el.textContent = msg || '';
     el.style.display = msg ? 'block' : 'none';
+    el.className = 'inline-alert ' + (type === 'success' ? 'inline-alert-success' : 'inline-alert-error');
   }
-  function clearAlert() { showAlert(''); }
+  function clearAlert() { showAlert('', 'error'); }
+  function showSuccess(msg) { showAlert(msg, 'success'); }
+  function showError(msg) { showAlert(msg, 'error'); }
 
   function setFieldError(id, msg) {
     const el = document.getElementById(id);
@@ -80,23 +86,31 @@
   // Login
   const loginForm = document.getElementById('login-form');
   if (loginForm) {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('deleted') === '1') {
+      showSuccess('Your account and public page have been permanently deleted.');
+    } else if (params.get('reset') === '1') {
+      showSuccess('Your password has been reset. Log in with your new password.');
+    }
     loginForm.addEventListener('submit', async (e) => {
       e.preventDefault();
       clearAlert();
-      clearErrors(['email-error', 'password-error']);
-      const email = document.getElementById('email').value.trim();
+      clearErrors(['identifier-error', 'password-error']);
+      const identifier = document.getElementById('identifier').value.trim();
       const password = document.getElementById('password').value;
       let ok = true;
-      if (!email) { setFieldError('email-error', 'Email is required.'); ok = false; }
+      if (!identifier) { setFieldError('identifier-error', 'Email or username is required.'); ok = false; }
       if (!password) { setFieldError('password-error', 'Password is required.'); ok = false; }
       if (!ok) return;
       const btn = document.getElementById('login-submit');
       setSubmitting(btn, true, 'Log in', 'Logging in...');
       try {
-        await postJSON('/api/auth/login', { email, password });
-        window.location.href = '/dashboard';
+        await postJSON('/api/auth/login', { identifier, password });
+        const next = new URLSearchParams(window.location.search).get('next') || '';
+        const safeNext = next.startsWith('/dashboard') && !next.startsWith('//') ? next : '/dashboard';
+        window.location.href = safeNext;
       } catch (err) {
-        showAlert(err.message || 'Could not log you in. Please try again.');
+        showError(err.message || 'Could not log you in. Please try again.');
         setSubmitting(btn, false, 'Log in', 'Logging in...');
       }
     });
@@ -109,11 +123,9 @@
     const username = document.getElementById('username');
     const email = document.getElementById('email');
     const password = document.getElementById('password');
+    const confirmPassword = document.getElementById('confirmPassword');
     const preview = document.getElementById('username-preview');
     const usernameHint = document.getElementById('username-hint');
-    let usernameTimer = null;
-    let lastChecked = '';
-    let usernameAvailable = null;
 
     function normalizeUsername(v) {
       return v.toLowerCase().trim().replace(/[^a-z0-9_-]/g, '').replace(/^[-_]+|[-_]+$/g, '').slice(0, 30);
@@ -121,49 +133,16 @@
 
     function updatePreview() {
       const v = normalizeUsername(username.value);
-      preview.innerHTML = 'Your link will be <strong>linkloom.app/' + (v || 'yourname') + '</strong>';
+      const host = window.location.host;
+      preview.innerHTML = 'Your link will be <strong>' + host + '/@' + (v || 'yourname') + '</strong>';
     }
 
-    async function checkUsername() {
-      const v = normalizeUsername(username.value);
-      if (v.length < 3) { usernameHint.textContent = ''; usernameHint.className = 'input-hint'; usernameAvailable = null; return; }
-      if (v === lastChecked) return;
-      lastChecked = v;
-      usernameHint.textContent = 'Checking...';
-      usernameHint.className = 'input-hint';
-      try {
-        const res = await fetch('/api/profile/check-username?username=' + encodeURIComponent(v));
-        // check-username requires auth in our server - handle that: fall back to no live check for unauthenticated register
-        if (res.status === 401) { usernameHint.textContent = ''; usernameAvailable = null; return; }
-        const data = await res.json();
-        // If still same value
-        if (normalizeUsername(username.value) !== v) return;
-        if (data.available) {
-          usernameHint.textContent = 'Available';
-          usernameHint.className = 'input-hint ok';
-          usernameAvailable = true;
-        } else {
-          usernameHint.textContent = data.reason === 'Reserved' ? 'Reserved' : (data.reason === 'Invalid format' ? 'Invalid format' : 'Taken');
-          usernameHint.className = 'input-hint bad';
-          usernameAvailable = false;
-        }
-      } catch (_) {
-        usernameHint.textContent = '';
-        usernameHint.className = 'input-hint';
-      }
-    }
-
-    // For register page we don't have auth, so check-username endpoint will 401.
-    // Instead we'll do a simple format check client-side and rely on server on submit.
-    // But we exposed check-username as auth-required; let's just do client-side format validation.
     username.addEventListener('input', () => {
-      // Soft-normalize visually? no, better keep what they typed but show preview normalized.
       updatePreview();
       usernameHint.textContent = '';
       usernameHint.className = 'input-hint';
     });
     username.addEventListener('blur', () => {
-      // tidy up
       const cleaned = username.value.toLowerCase().trim().replace(/\s+/g, '-');
       username.value = cleaned;
       updatePreview();
@@ -174,13 +153,14 @@
     registerForm.addEventListener('submit', async (e) => {
       e.preventDefault();
       clearAlert();
-      clearErrors(['displayName-error', 'username-error', 'email-error', 'password-error']);
+      clearErrors(['displayName-error', 'username-error', 'email-error', 'password-error', 'confirmPassword-error']);
 
       const payload = {
         displayName: displayName.value.trim(),
         username: username.value.trim().toLowerCase(),
         email: email.value.trim(),
         password: password.value,
+        confirmPassword: confirmPassword ? confirmPassword.value : '',
       };
 
       let ok = true;
@@ -192,6 +172,8 @@
       }
       if (!payload.email) { setFieldError('email-error', 'Email is required.'); ok = false; }
       if (payload.password.length < 8) { setFieldError('password-error', 'Password must be at least 8 characters.'); ok = false; }
+      if (!payload.confirmPassword) { setFieldError('confirmPassword-error', 'Please confirm your password.'); ok = false; }
+      else if (payload.password !== payload.confirmPassword) { setFieldError('confirmPassword-error', 'Passwords do not match.'); ok = false; }
       if (!ok) return;
 
       const btn = document.getElementById('register-submit');
@@ -201,12 +183,98 @@
         window.location.href = '/dashboard?welcome=1';
       } catch (err) {
         const msg = err.message || 'Could not create your account.';
-        // Map common errors to fields
         if (/email/i.test(msg)) setFieldError('email-error', msg);
         else if (/username/i.test(msg)) setFieldError('username-error', msg);
-        else showAlert(msg);
-        if (!/email|username/i.test(msg)) showAlert(msg);
+        else if (/password/i.test(msg)) setFieldError('confirmPassword-error', msg);
+        else showError(msg);
+        if (/email|username|password/i.test(msg) && !/password must be at least/i.test(msg)) {
+          // field error already shown; keep alert quiet unless it's generic
+        } else if (!/email|username/i.test(msg) && !/passwords do not match/i.test(msg.toLowerCase())) {
+          showError(msg);
+        }
         setSubmitting(btn, false, 'Create my page', 'Creating your page...');
+      }
+    });
+  }
+
+  // Forgot password
+  const forgotForm = document.getElementById('forgot-form');
+  if (forgotForm) {
+    forgotForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      clearAlert();
+      clearErrors(['email-error']);
+      const email = document.getElementById('email').value.trim();
+      if (!email) { setFieldError('email-error', 'Email is required.'); return; }
+      const btn = document.getElementById('forgot-submit');
+      setSubmitting(btn, true, 'Send reset link', 'Sending...');
+      try {
+        const data = await postJSON('/api/auth/forgot-password', { email });
+        const result = document.getElementById('forgot-result');
+        const linkWrap = document.getElementById('forgot-reset-link-wrap');
+        const linkEl = document.getElementById('forgot-reset-link');
+        if (result) {
+          result.style.display = 'block';
+          result.textContent = data.message || 'If an account matches that email address, a reset link has been created.';
+        }
+        if (linkWrap && linkEl) {
+          if (data.resetUrl) {
+            linkWrap.style.display = 'block';
+            linkEl.href = data.resetUrl;
+            linkEl.textContent = data.resetUrl;
+          } else {
+            // Never leave a previously generated link on screen when a later request has none.
+            linkWrap.style.display = 'none';
+            linkEl.removeAttribute('href');
+            linkEl.textContent = '';
+          }
+        }
+        showSuccess(data.resetUrl ? 'Reset link ready below.' : 'Request received.');
+      } catch (err) {
+        showError(err.message || 'Could not start password reset. Please try again.');
+      } finally {
+        setSubmitting(btn, false, 'Send reset link', 'Sending...');
+      }
+    });
+  }
+
+  // Reset password
+  const resetForm = document.getElementById('reset-form');
+  if (resetForm) {
+    const params = new URLSearchParams(window.location.search);
+    const token = params.get('token') || '';
+    const tokenInput = document.getElementById('reset-token');
+    if (tokenInput) tokenInput.value = token;
+    const tokenMissing = document.getElementById('reset-token-missing');
+    if (!token && tokenMissing) {
+      tokenMissing.style.display = 'block';
+    }
+
+    resetForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      clearAlert();
+      clearErrors(['password-error', 'confirmPassword-error']);
+      const password = document.getElementById('password').value;
+      const confirmPassword = document.getElementById('confirmPassword').value;
+      let ok = true;
+      if (!token) { showError('This reset link is missing or invalid. Please request a new one.'); return; }
+      if (password.length < 8) { setFieldError('password-error', 'Password must be at least 8 characters.'); ok = false; }
+      if (!confirmPassword) { setFieldError('confirmPassword-error', 'Please confirm your password.'); ok = false; }
+      else if (password !== confirmPassword) { setFieldError('confirmPassword-error', 'Passwords do not match.'); ok = false; }
+      if (!ok) return;
+
+      const btn = document.getElementById('reset-submit');
+      setSubmitting(btn, true, 'Reset password', 'Resetting...');
+      try {
+        const data = await postJSON('/api/auth/reset-password', { token, password, confirmPassword });
+        showSuccess(data.message || 'Your password has been reset.');
+        resetForm.reset();
+        const loginLink = document.getElementById('reset-login-link');
+        if (loginLink) loginLink.style.display = 'inline-flex';
+      } catch (err) {
+        showError(err.message || 'Could not reset your password.');
+      } finally {
+        setSubmitting(btn, false, 'Reset password', 'Resetting...');
       }
     });
   }
