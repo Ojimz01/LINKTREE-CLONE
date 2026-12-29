@@ -9,6 +9,7 @@ const { rateLimit, ipKeyGenerator } = require('express-rate-limit');
 const bcrypt = require('bcryptjs');
 const multer = require('multer');
 const { put, del } = require('@vercel/blob');
+const { getBlobAuthConfig, safeBlobDiagnostic } = require('./src/blob-auth');
 
 const db = require('./src/db');
 const { buildAppearance } = require('./src/appearance');
@@ -164,27 +165,8 @@ const uploadAvatar = multer({
   }
 });
 
-function getBlobStoreIdFromReadWriteToken(token) {
-  if (!/^vercel_blob_rw_[^_]+_[A-Za-z0-9_-]+$/i.test(token || '')) return null;
-  return token.split('_')[3] || null;
-}
-function normalizeBlobStoreId(storeId) {
-  return String(storeId || '').trim().replace(/^store_/i, '');
-}
 function getAvatarBlobToken() {
-  const token = String(process.env.BLOB_READ_WRITE_TOKEN || '').trim();
-  if (!token) return { error: 'BLOB_READ_WRITE_TOKEN is missing.' };
-  const tokenStoreId = getBlobStoreIdFromReadWriteToken(token);
-  if (!tokenStoreId) return { error: 'BLOB_READ_WRITE_TOKEN has an invalid format.' };
-  const configuredStoreId = normalizeBlobStoreId(process.env.BLOB_STORE_ID);
-  if (configuredStoreId && normalizeBlobStoreId(tokenStoreId) !== configuredStoreId) {
-    return {
-      error: 'BLOB_READ_WRITE_TOKEN belongs to a different Blob store than BLOB_STORE_ID.',
-      tokenStoreId,
-      configuredStoreId,
-    };
-  }
-  return { token, tokenStoreId };
+  return getBlobAuthConfig(process.env);
 }
 function validateImageContent(buffer, declaredMime) {
   if (!Buffer.isBuffer(buffer) || buffer.length < 12) return null;
@@ -853,6 +835,7 @@ app.post('/api/profile/avatar', requireAuth, async (req, res) => {
   if (!profile) return res.status(404).json({ error: 'Profile not found.' });
   const blobAuth = req.file.buffer ? getAvatarBlobToken() : null;
   if (blobAuth?.error) {
+    console.error('Avatar Blob authentication configuration rejected:', safeBlobDiagnostic(blobAuth, 'authentication'));
     return res.status(503).json({
       error: blobAuth.error === 'BLOB_READ_WRITE_TOKEN is missing.'
         ? 'Avatar storage is not configured. Set BLOB_READ_WRITE_TOKEN in Vercel Production.'
@@ -895,12 +878,9 @@ app.post('/api/profile/avatar', requireAuth, async (req, res) => {
     } else if (req.file.path) {
       try { fs.unlinkSync(req.file.path); } catch (cleanupError) { if (cleanupError.code !== 'ENOENT') console.error(cleanupError); }
     }
-    console.error('Avatar storage upload failed:', err && err.message ? err.message : err);
-    const detail = String(err && err.message ? err.message : 'Storage upload failed')
-      .replace(/Bearer\s+\S+/gi, 'Bearer [redacted]')
-      .replace(/vercel_blob_rw_[A-Za-z0-9]+/g, '[redacted]')
-      .replace(/token=[^\s&]+/gi, 'token=[redacted]')
-      .slice(0, 180);
+    const diagnostic = safeBlobDiagnostic(blobAuth || getAvatarBlobToken(), 'upload', err);
+    console.error('Avatar storage upload failed:', diagnostic);
+    const detail = diagnostic.errorMessage || 'Storage upload failed';
     const accessDenied = /access denied|invalid token|authentication/i.test(detail);
     return res.status(502).json({
       error: accessDenied
