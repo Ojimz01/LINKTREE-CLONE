@@ -17,7 +17,11 @@ test('read-write token structural validation accepts official token components',
 });
 
 test('structural validation accepts base64url secret characters and surrounding whitespace', () => {
-  assert.equal(classifyReadWriteToken(`  vercel_blob_rw_store123_abc_DEF-123  `).valid, true);
+  const leadingTrailing = classifyReadWriteToken(`  vercel_blob_rw_store123_abc_DEF-123  `);
+  assert.equal(leadingTrailing.valid, true);
+  assert.equal(leadingTrailing.surroundingWhitespaceDetected, true);
+  assert.equal(leadingTrailing.normalizationOccurred, true);
+  assert.equal(leadingTrailing.internalWhitespaceDetected, false);
   assert.equal(classifyReadWriteToken('vercel_blob_rw_store123_abc.DEF').valid, true);
 });
 
@@ -26,6 +30,9 @@ test('invalid token inputs are classified without exposing credentials', () => {
   assert.equal(classifyReadWriteToken('').classification, 'empty');
   assert.equal(classifyReadWriteToken('"vercel_blob_rw_store123_secret"').classification, 'quoted');
   assert.equal(classifyReadWriteToken('vercel_blob_rw_store123_secret extra').classification, 'whitespace');
+  assert.equal(classifyReadWriteToken('vercel_blob_rw_store123_secret extra').internalWhitespaceDetected, true);
+  assert.equal(classifyReadWriteToken('vercel_blob_rw_store123_secret extra').normalizationOccurred, false);
+  assert.equal(classifyReadWriteToken('vercel_blob_rw_store123_secret\u200Bextra').classification, 'hidden-unicode');
   assert.equal(classifyReadWriteToken('other_blob_rw_store123_secret').classification, 'wrong-prefix');
   assert.equal(classifyReadWriteToken('vercel_blob_rw_store123_').classification, 'missing-component');
   assert.equal(classifyReadWriteToken('arbitrary-string').classification, 'wrong-prefix');
@@ -56,4 +63,5 @@ test('safe diagnostics never include token values', () => {
   assert.equal(JSON.stringify(diagnostic).includes(validToken), false);
   assert.match(diagnostic.errorMessage, /\[redacted\]/);
   assert.equal(diagnostic.classification, 'structural');
+  assert.equal(diagnostic.finalConfigurationPassedValidation, true);
 });
