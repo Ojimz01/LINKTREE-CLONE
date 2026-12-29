@@ -1310,7 +1310,17 @@
       toast('Link copied to clipboard.', 'success');
       return true;
     }
-    toast(`Copy this link: ${url}`, 'info');
+    const urlEl = $('#share-public-url');
+    if (urlEl && window.getSelection) {
+      try {
+        const range = document.createRange();
+        range.selectNodeContents(urlEl);
+        const sel = window.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(range);
+      } catch (_) {}
+    }
+    toast(`Copy this link (selected above): ${url}`, 'info');
     return false;
   }
 

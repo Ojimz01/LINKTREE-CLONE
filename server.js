@@ -828,7 +828,15 @@ app.post('/api/profile/avatar', requireAuth, async (req, res) => {
     } else if (req.file.path) {
       try { fs.unlinkSync(req.file.path); } catch (cleanupError) { if (cleanupError.code !== 'ENOENT') console.error(cleanupError); }
     }
-    throw err;
+    console.error('Avatar storage upload failed:', err && err.message ? err.message : err);
+    const detail = String(err && err.message ? err.message : 'Storage upload failed')
+      .replace(/Bearer\s+\S+/gi, 'Bearer [redacted]')
+      .replace(/vercel_blob_rw_[A-Za-z0-9]+/g, '[redacted]')
+      .replace(/token=[^\s&]+/gi, 'token=[redacted]')
+      .slice(0, 180);
+    return res.status(502).json({
+      error: `Avatar storage could not save the image (${detail}). Check BLOB_READ_WRITE_TOKEN in your environment settings.`,
+    });
   }
 
   try {
