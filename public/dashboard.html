@@ -365,15 +365,17 @@
                   <div class="profile-avatar-preview" id="profile-avatar-preview"></div>
                   <div class="profile-avatar-actions">
                     <p class="profile-avatar-label">Profile photo</p>
-                    <p class="profile-avatar-hint">JPG, PNG, WEBP or GIF. Max 2 MB.</p>
+                    <p class="profile-avatar-hint">JPG, JPEG, PNG, WEBP or GIF. Max 2 MB.</p>
                     <div class="profile-avatar-buttons">
                       <label class="btn btn-secondary btn-sm" for="avatar-input">
-                        <span>Upload photo</span>
+                        <span id="avatar-upload-label">Upload photo</span>
                       </label>
                       <input type="file" id="avatar-input" accept="image/png,image/jpeg,image/webp,image/gif" class="sr-only" />
                       <button type="button" class="btn btn-ghost btn-sm" id="remove-avatar-btn">Remove</button>
                     </div>
+                    <p class="avatar-upload-status" id="avatar-upload-status" role="status" aria-live="polite"></p>
                     <p class="field-error" id="avatar-error"></p>
+                    <button type="button" class="btn btn-ghost btn-sm avatar-retry-btn" id="avatar-retry-btn" hidden>Retry upload</button>
                   </div>
                 </div>
 

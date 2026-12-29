@@ -158,18 +158,66 @@ const uploadAvatar = multer({
   storage: avatarStorage,
   limits: { fileSize: 2 * 1024 * 1024 },
   fileFilter: (req, file, cb) => {
-    const ok = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(file.mimetype);
+    const ok = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/gif'].includes(file.mimetype);
     if (!ok) return cb(new Error('Only JPG, PNG, WEBP, or GIF images are allowed.'));
     cb(null, true);
   }
 });
+
+function getBlobStoreIdFromReadWriteToken(token) {
+  if (!/^vercel_blob_rw_[^_]+_[A-Za-z0-9_-]+$/i.test(token || '')) return null;
+  return token.split('_')[3] || null;
+}
+function normalizeBlobStoreId(storeId) {
+  return String(storeId || '').trim().replace(/^store_/i, '');
+}
+function getAvatarBlobToken() {
+  const token = String(process.env.BLOB_READ_WRITE_TOKEN || '').trim();
+  if (!token) return { error: 'BLOB_READ_WRITE_TOKEN is missing.' };
+  const tokenStoreId = getBlobStoreIdFromReadWriteToken(token);
+  if (!tokenStoreId) return { error: 'BLOB_READ_WRITE_TOKEN has an invalid format.' };
+  const configuredStoreId = normalizeBlobStoreId(process.env.BLOB_STORE_ID);
+  if (configuredStoreId && normalizeBlobStoreId(tokenStoreId) !== configuredStoreId) {
+    return {
+      error: 'BLOB_READ_WRITE_TOKEN belongs to a different Blob store than BLOB_STORE_ID.',
+      tokenStoreId,
+      configuredStoreId,
+    };
+  }
+  return { token, tokenStoreId };
+}
+function validateImageContent(buffer, declaredMime) {
+  if (!Buffer.isBuffer(buffer) || buffer.length < 12) return null;
+  const png = buffer.length >= 8 && buffer.subarray(0, 8).equals(Buffer.from('89504e470d0a1a0a', 'hex'));
+  const jpeg = buffer.length >= 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff;
+  const gif = buffer.length >= 6 && ['GIF87a', 'GIF89a'].includes(buffer.subarray(0, 6).toString('ascii'));
+  const webp = buffer.length >= 12
+    && buffer.subarray(0, 4).toString('ascii') === 'RIFF'
+    && buffer.subarray(8, 12).toString('ascii') === 'WEBP';
+  let detected = null;
+  if (png) detected = 'image/png';
+  else if (jpeg) detected = 'image/jpeg';
+  else if (gif) detected = 'image/gif';
+  else if (webp) detected = 'image/webp';
+  if (!detected || (declaredMime !== 'image/jpg' && declaredMime !== detected)) return null;
+  return detected;
+}
+function avatarExtensionForMime(mime) {
+  if (mime === 'image/jpeg' || mime === 'image/jpg') return '.jpg';
+  if (mime === 'image/png') return '.png';
+  if (mime === 'image/webp') return '.webp';
+  if (mime === 'image/gif') return '.gif';
+  return null;
+}
 
 // Helpers
 async function deleteUploadedAvatar(avatarUrl) {
   if (!avatarUrl) return;
   if (/^https:\/\//i.test(avatarUrl)) {
     if (/\.blob\.vercel-storage\.com$/i.test(new URL(avatarUrl).hostname)) {
-      await del(avatarUrl);
+      const blobAuth = getAvatarBlobToken();
+      if (blobAuth.error) throw new Error(blobAuth.error);
+      await del(avatarUrl, { token: blobAuth.token });
     }
     return;
   }
@@ -801,30 +849,49 @@ app.post('/api/profile/avatar', requireAuth, async (req, res) => {
     return res.status(400).json({ error: message });
   }
   if (!req.file) return res.status(400).json({ error: 'No image file was provided.' });
-  if ((IS_VERCEL || process.env.BLOB_READ_WRITE_TOKEN) && !process.env.BLOB_READ_WRITE_TOKEN) {
-    return res.status(503).json({ error: 'Avatar storage is not configured. Set BLOB_READ_WRITE_TOKEN.' });
-  }
   const profile = await getProfileByUserId(req.session.userId);
   if (!profile) return res.status(404).json({ error: 'Profile not found.' });
+  const blobAuth = req.file.buffer ? getAvatarBlobToken() : null;
+  if (blobAuth?.error) {
+    return res.status(503).json({
+      error: blobAuth.error === 'BLOB_READ_WRITE_TOKEN is missing.'
+        ? 'Avatar storage is not configured. Set BLOB_READ_WRITE_TOKEN in Vercel Production.'
+        : `Avatar storage configuration is invalid. ${blobAuth.error}`,
+    });
+  }
 
   let avatarUrl;
   try {
     if (req.file.buffer) {
-      const ext = path.extname(req.file.originalname || '').toLowerCase().replace(/[^a-z0-9.]/g, '') || '.jpg';
+      const detectedMime = validateImageContent(req.file.buffer, req.file.mimetype);
+      if (!detectedMime) {
+        return res.status(400).json({ error: 'The selected file is not a valid JPG, PNG, WEBP, or GIF image.' });
+      }
+      const ext = avatarExtensionForMime(detectedMime);
       const uploaded = await put(`avatars/${randomUUID()}${ext}`, req.file.buffer, {
         access: 'public',
         addRandomSuffix: true,
-        contentType: req.file.mimetype,
+        contentType: detectedMime,
+        token: blobAuth.token,
       });
       avatarUrl = uploaded.url;
     } else {
+      const fileBuffer = fs.readFileSync(req.file.path);
+      const detectedMime = validateImageContent(fileBuffer, req.file.mimetype);
+      if (!detectedMime) {
+        fs.unlinkSync(req.file.path);
+        return res.status(400).json({ error: 'The selected file is not a valid JPG, PNG, WEBP, or GIF image.' });
+      }
       avatarUrl = `/uploads/avatars/${req.file.filename}`;
     }
     await db.prepare("UPDATE profiles SET avatar_url = ?, updated_at = datetime('now') WHERE user_id = ?")
       .run(avatarUrl, req.session.userId);
   } catch (err) {
     if (avatarUrl && /^https:\/\//i.test(avatarUrl)) {
-      try { await del(avatarUrl); } catch (cleanupError) { console.error('Could not clean up an incomplete avatar upload.', cleanupError); }
+      try {
+        const blobAuth = getAvatarBlobToken();
+        if (!blobAuth.error) await del(avatarUrl, { token: blobAuth.token });
+      } catch (cleanupError) { console.error('Could not clean up an incomplete avatar upload.', cleanupError); }
     } else if (req.file.path) {
       try { fs.unlinkSync(req.file.path); } catch (cleanupError) { if (cleanupError.code !== 'ENOENT') console.error(cleanupError); }
     }
@@ -834,8 +901,11 @@ app.post('/api/profile/avatar', requireAuth, async (req, res) => {
       .replace(/vercel_blob_rw_[A-Za-z0-9]+/g, '[redacted]')
       .replace(/token=[^\s&]+/gi, 'token=[redacted]')
       .slice(0, 180);
+    const accessDenied = /access denied|invalid token|authentication/i.test(detail);
     return res.status(502).json({
-      error: `Avatar storage could not save the image (${detail}). Check BLOB_READ_WRITE_TOKEN in your environment settings.`,
+      error: accessDenied
+        ? 'Avatar storage rejected the configured credentials. Rotate BLOB_READ_WRITE_TOKEN in Vercel Production and configure a fresh token for the linktree-avatars store.'
+        : `Avatar storage could not save the image (${detail}).`,
     });
   }
 
@@ -850,8 +920,8 @@ app.post('/api/profile/avatar', requireAuth, async (req, res) => {
 app.delete('/api/profile/avatar', requireAuth, async (req, res) => {
   const profile = await getProfileByUserId(req.session.userId);
   if (!profile) return res.status(404).json({ error: 'Profile not found.' });
-  if (isBlobUrl(profile.avatar_url) && !process.env.BLOB_READ_WRITE_TOKEN) {
-    return res.status(503).json({ error: 'Avatar storage is not configured. Set BLOB_READ_WRITE_TOKEN.' });
+  if (isBlobUrl(profile.avatar_url) && getAvatarBlobToken().error) {
+    return res.status(503).json({ error: 'Avatar storage is not configured with a valid BLOB_READ_WRITE_TOKEN.' });
   }
   await db.prepare("UPDATE profiles SET avatar_url = '', updated_at = datetime('now') WHERE user_id = ?").run(req.session.userId);
   try {

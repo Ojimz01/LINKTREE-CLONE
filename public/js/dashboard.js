@@ -129,6 +129,8 @@
     savingAppearance: false,
     savingLink: false,
     savingOrder: false,
+    pendingAvatarFile: null,
+    avatarPreviewUrl: '',
     appearanceDraft: null,
     usernameCheckSeq: 0,
     draggingId: null,
@@ -846,6 +848,7 @@
 
     // Avatar
     $('#avatar-input').addEventListener('change', onAvatarUpload);
+    $('#avatar-retry-btn').addEventListener('click', onAvatarRetry);
     $('#remove-avatar-btn').addEventListener('click', onRemoveAvatar);
 
     // Settings forms
@@ -1479,21 +1482,65 @@
     setNote('profile-save-note', msg, type);
   }
 
-  async function onAvatarUpload(e) {
-    const file = e.target.files && e.target.files[0];
+  function setAvatarStatus(message, type = '') {
+    const status = $('#avatar-upload-status');
+    status.textContent = message || '';
+    status.className = `avatar-upload-status${type ? ` ${type}` : ''}`;
+  }
+  function setAvatarLoading(isLoading) {
+    const input = $('#avatar-input');
+    const label = $('#avatar-upload-label');
+    input.disabled = isLoading;
+    input.setAttribute('aria-busy', isLoading ? 'true' : 'false');
+    label.textContent = isLoading ? 'Uploading...' : 'Upload photo';
+  }
+  function clearPendingAvatarPreview() {
+    if (state.avatarPreviewUrl) URL.revokeObjectURL(state.avatarPreviewUrl);
+    state.avatarPreviewUrl = '';
+    state.pendingAvatarFile = null;
+  }
+  function showAvatarPreview(file) {
+    if (state.avatarPreviewUrl) URL.revokeObjectURL(state.avatarPreviewUrl);
+    state.avatarPreviewUrl = URL.createObjectURL(file);
+    state.pendingAvatarFile = file;
+    renderAvatar($('#profile-avatar-preview'), state.avatarPreviewUrl, state.profile?.displayName);
+  }
+  async function decodeImageFile(file) {
+    if (typeof createImageBitmap === 'function') {
+      const bitmap = await createImageBitmap(file);
+      bitmap.close();
+      return;
+    }
+    await new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file);
+      const image = new Image();
+      image.onload = () => {
+        URL.revokeObjectURL(url);
+        resolve();
+      };
+      image.onerror = () => {
+        URL.revokeObjectURL(url);
+        reject(new Error('The image could not be decoded.'));
+      };
+      image.src = url;
+    });
+  }
+  async function validateAvatarFile(file) {
+    if (file.size > 2 * 1024 * 1024) throw new Error('Image must be 2 MB or smaller.');
+    const allowed = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/gif'];
+    if (!file.type || !allowed.includes(file.type)) throw new Error('Choose a JPG, JPEG, PNG, WEBP, or GIF image.');
+    try {
+      await decodeImageFile(file);
+    } catch (_) {
+      throw new Error('The selected file is not a valid decodable image.');
+    }
+  }
+  async function uploadAvatarFile(file) {
     if (!file) return;
     $('#avatar-error').textContent = '';
-    if (file.size > 2 * 1024 * 1024) {
-      $('#avatar-error').textContent = 'Image must be 2 MB or smaller.';
-      e.target.value = '';
-      return;
-    }
-    const allowed = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
-    if (file.type && !allowed.includes(file.type)) {
-      $('#avatar-error').textContent = 'Choose a JPG, PNG, WEBP, or GIF image.';
-      e.target.value = '';
-      return;
-    }
+    $('#avatar-retry-btn').hidden = true;
+    setAvatarLoading(true);
+    setAvatarStatus('Uploading profile photo...', 'loading');
     const fd = new FormData();
     fd.append('avatar', file);
     try {
@@ -1501,10 +1548,37 @@
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'Upload failed.');
       state.profile = data.profile;
+      clearPendingAvatarPreview();
       syncProfileUI();
+      setAvatarStatus('Profile photo uploaded.', 'success');
       toast('Profile photo updated.', 'success');
     } catch (err) {
+      const message = err.message || 'Could not upload image.';
+      $('#avatar-error').textContent = message;
+      setAvatarStatus('Upload failed.', 'error');
+      $('#avatar-retry-btn').hidden = false;
+      toast(message, 'error');
+    } finally {
+      setAvatarLoading(false);
+    }
+  }
+  async function onAvatarRetry() {
+    await uploadAvatarFile(state.pendingAvatarFile);
+  }
+  async function onAvatarUpload(e) {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    $('#avatar-error').textContent = '';
+    $('#avatar-retry-btn').hidden = true;
+    setAvatarStatus('', '');
+    try {
+      await validateAvatarFile(file);
+      showAvatarPreview(file);
+      await uploadAvatarFile(file);
+    } catch (err) {
       $('#avatar-error').textContent = err.message || 'Could not upload image.';
+      setAvatarStatus('Choose another image.', 'error');
+      clearPendingAvatarPreview();
       toast(err.message || 'Could not upload image.', 'error');
     } finally {
       e.target.value = '';
@@ -1519,6 +1593,7 @@
     try {
       const data = await api('/api/profile/avatar', { method: 'DELETE' });
       state.profile = data.profile;
+      clearPendingAvatarPreview();
       syncProfileUI();
       toast('Profile photo removed.', 'success');
     } catch (err) {

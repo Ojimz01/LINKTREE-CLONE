@@ -404,6 +404,11 @@ html[data-color-scheme="dark"] .link-item:hover { background: #232928; }
 .profile-avatar-label { font-size: 15px; font-weight: 600; color: var(--ink); margin-bottom: 4px; }
 .profile-avatar-hint { font-size: 13px; color: var(--ink-muted); margin-bottom: 14px; line-height: 1.6; }
 .profile-avatar-buttons { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.avatar-upload-status { min-height: 1.2em; margin-top: 10px; font-size: 13px; color: var(--ink-muted); }
+.avatar-upload-status.loading { color: var(--accent); }
+.avatar-upload-status.success { color: #4f7a63; }
+.avatar-upload-status.error { color: #b45454; }
+.avatar-retry-btn { margin-top: 8px; }
 .form-divider { height: 1px; background: var(--line); margin: 4px 0; }
 .char-count { font-size: 12px; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
 .profile-url-preview { color: var(--ink-muted); font-weight: 500; word-break: break-word; }

@@ -331,6 +331,26 @@ test('theme persistence, avatar upload/removal, and security headers', async () 
   const uploadedPath = path.join(__dirname, '..', 'public', res.data.profile.avatarUrl.replace(/^\/+/, ''));
   assert.ok(fs.existsSync(uploadedPath));
 
+  // Spoofed MIME with non-image content is rejected by server-side content validation
+  const badFd = new FormData();
+  badFd.append('avatar', new Blob(['not an image'], { type: 'image/png' }), 'fake.png');
+  res = await c.request('POST', '/api/profile/avatar', badFd);
+  assert.equal(res.status, 400);
+  assert.match(res.data.error, /not a valid/i);
+
+  // Another authenticated user cannot change this user's avatar through the endpoint
+  const bob = client();
+  res = await bob.request('POST', '/api/auth/register', {
+    email: 'avatarbob@example.com', password: 'securepassword123', confirmPassword: 'securepassword123', username: 'avatarbob', displayName: 'Avatar Bob'
+  });
+  assert.equal(res.status, 201);
+  const bobFd = new FormData();
+  bobFd.append('avatar', new Blob([png], { type: 'image/png' }), 'bob.png');
+  res = await bob.request('POST', '/api/profile/avatar', bobFd);
+  assert.equal(res.status, 200);
+  res = await c.request('GET', '/api/profile');
+  assert.equal(res.data.profile.avatarUrl, `/uploads/avatars/${path.basename(uploadedPath)}`);
+
   // Avatar removal
   res = await c.request('DELETE', '/api/profile/avatar');
   assert.equal(res.status, 200);

@@ -82,6 +82,7 @@ Tests use an isolated temporary SQLite database; they never touch `data/linktree
 | `DB_PATH` | `./data/linktree.db` | Local SQLite path; ignored when `DATABASE_URL` is set |
 | `DATABASE_URL` | unset | PostgreSQL connection URL. Required on Vercel; use Neon’s pooled URL for app requests. |
 | `BLOB_READ_WRITE_TOKEN` | unset | Vercel Blob token for durable avatar uploads. Required on Vercel when uploading avatars (uploads return `503` with a clear message if unset on Vercel). |
+| `BLOB_STORE_ID` | unset | Optional Blob store ID check. When set, it must match the store embedded in `BLOB_READ_WRITE_TOKEN`; the app rejects mismatched credentials instead of uploading to the wrong store. |
 | `ALLOW_PUBLIC_RESET_LINKS` | unset (`false` in production, link return enabled outside production) | Leave unset in production unless you have added email verification/delivery. When `NODE_ENV=production` and this is not `'true'`, `/api/auth/forgot-password` never returns `resetUrl`. |
 
 Never commit `.env` (it is listed in `.gitignore`).
@@ -158,6 +159,7 @@ Configure these variables for the Vercel project (Production and any Preview env
 | `SESSION_SECRET` | Yes | Random secret of at least 32 characters. Generate with the command above. |
 | `BASE_URL` | Recommended | Canonical public HTTPS origin, e.g. `https://ojimz-linktree.vercel.app`; do not include a path. Used for canonical URLs and self-service reset links. |
 | `BLOB_READ_WRITE_TOKEN` | For avatar uploads | Vercel Blob read/write token. Existing local avatar files must be migrated to Blob before deploying their references. Without it, avatar upload returns `503` on Vercel (all other features work). |
+| `BLOB_STORE_ID` | Optional store-ID guard | When set, this must identify the same Blob store as `BLOB_READ_WRITE_TOKEN`. A `store_` prefix is accepted. |
 | `NODE_ENV` | Platform | Vercel runs production Functions with production semantics. |
 | `ALLOW_PUBLIC_RESET_LINKS` | No (leave unset) | Leave unset in production so strangers cannot request password reset tokens for arbitrary emails. Signed-in users generate their own links in Settings. |
 
