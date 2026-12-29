@@ -247,11 +247,7 @@ function esc(str) {
     .replace(/'/g, '&#39;');
 }
 function absoluteUrl(req, urlPath) {
-  const configured = process.env.BASE_URL;
-  const base = (configured && !/localhost|127\.0\.0\.1/i.test(configured))
-    ? configured
-    : `${req.protocol}://${req.get('host')}`;
-  return new URL(urlPath, base).toString();
+  return new URL(urlPath, getBaseUrl(req)).toString();
 }
 
 async function ensureUniqueUsername(desired, excludeUserId = null) {
@@ -284,12 +280,34 @@ function hashResetToken(token) {
   return createHash('sha256').update(String(token)).digest('hex');
 }
 
+function parseHttpOrigin(value) {
+  const raw = String(value || '').trim().replace(/\/+$/, '');
+  if (!raw || /\s/.test(raw)) return '';
+  try {
+    const u = new URL(raw);
+    if (u.protocol !== 'http:' && u.protocol !== 'https:') return '';
+    if (u.pathname !== '' && u.pathname !== '/') return '';
+    return u.origin;
+  } catch {
+    return '';
+  }
+}
+
 function getBaseUrl(req) {
-  const configured = String(process.env.BASE_URL || '').trim().replace(/\/+$/, '');
+  const configured = parseHttpOrigin(process.env.BASE_URL);
   if (configured && !/localhost|127\.0\.0\.1/i.test(configured)) return configured;
-  // Prefer platform-provided origins over request Host headers to prevent host-header poisoning on reset links.
-  if (process.env.VERCEL_PROJECT_PRODUCTION_URL) return `https://${String(process.env.VERCEL_PROJECT_PRODUCTION_URL).replace(/^https?:\/\//, '').replace(/\/+$/, '')}`;
-  if (process.env.VERCEL_URL) return `https://${String(process.env.VERCEL_URL).replace(/^https?:\/\//, '').replace(/\/+$/, '')}`;
+  // Fall back to platform-provided origins (preferred over Host headers to prevent host-header poisoning).
+  const prodHost = String(process.env.VERCEL_PROJECT_PRODUCTION_URL || '').trim();
+  if (prodHost) {
+    const fromProd = parseHttpOrigin(`https://${prodHost.replace(/^https?:\/\//, '').replace(/\/+$/, '')}`);
+    if (fromProd) return fromProd;
+  }
+  const vercelHost = String(process.env.VERCEL_URL || '').trim();
+  if (vercelHost) {
+    const fromVercel = parseHttpOrigin(`https://${vercelHost.replace(/^https?:\/\//, '').replace(/\/+$/, '')}`);
+    if (fromVercel) return fromVercel;
+  }
+  if (configured) return configured; // local BASE_URL such as http://localhost:3000
   return `${req.protocol}://${req.get('host')}`;
 }
 

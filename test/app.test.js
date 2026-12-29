@@ -803,3 +803,45 @@ test('reset links: self-service for signed-in users, token rotation, and no publ
   assert.equal((await anon.request('POST', '/api/auth/login', { identifier: 'selfresetuser', password: 'InitialPass123!' })).status, 401);
   assert.equal((await anon.request('POST', '/api/auth/login', { identifier: 'selfresetuser', password: 'FreshSelfPass456!' })).status, 200);
 });
+
+test('invalid placeholder BASE_URL never crashes SSR canonical URLs or reset links (falls back safely)', async () => {
+  const owner = client();
+  await owner.request('POST', '/api/auth/register', {
+    email: 'baseurl@example.com', password: 'BaseUrlPass123!', confirmPassword: 'BaseUrlPass123!', username: 'baseurluser', displayName: 'Base URL'
+  });
+  await owner.request('PUT', '/api/profile', { published: true });
+
+  const prevBase = process.env.BASE_URL;
+  const prevProdHost = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+  const prevVercelUrl = process.env.VERCEL_URL;
+  process.env.BASE_URL = 'Your future Vercel URL';
+  delete process.env.VERCEL_PROJECT_PRODUCTION_URL;
+  delete process.env.VERCEL_URL;
+  try {
+    // Falls back to request origin when BASE_URL is not a valid http(s) origin
+    const pub = await owner.request('GET', '/@baseurluser');
+    assert.equal(pub.status, 200);
+    assert.ok(String(pub.data).includes(`rel="canonical" href="${base}/@baseurluser"`));
+
+    const link = await owner.request('POST', '/api/auth/reset-link', {});
+    assert.equal(link.status, 200);
+    assert.ok(link.data.resetUrl.startsWith(`${base}/reset-password?token=`));
+
+    // Falls back to VERCEL_PROJECT_PRODUCTION_URL when present (as on Vercel)
+    process.env.VERCEL_PROJECT_PRODUCTION_URL = 'ojimz-linktree.vercel.app';
+    const pub2 = await owner.request('GET', '/@baseurluser');
+    assert.equal(pub2.status, 200);
+    assert.ok(String(pub2.data).includes('rel="canonical" href="https://ojimz-linktree.vercel.app/@baseurluser"'));
+    const link2 = await owner.request('POST', '/api/auth/reset-link', {});
+    assert.ok(link2.data.resetUrl.startsWith('https://ojimz-linktree.vercel.app/reset-password?token='));
+
+    // Valid explicit BASE_URL still wins
+    process.env.BASE_URL = 'https://custom.example.com/';
+    const pub3 = await owner.request('GET', '/@baseurluser');
+    assert.ok(String(pub3.data).includes('rel="canonical" href="https://custom.example.com/@baseurluser"'));
+  } finally {
+    if (prevBase === undefined) delete process.env.BASE_URL; else process.env.BASE_URL = prevBase;
+    if (prevProdHost === undefined) delete process.env.VERCEL_PROJECT_PRODUCTION_URL; else process.env.VERCEL_PROJECT_PRODUCTION_URL = prevProdHost;
+    if (prevVercelUrl === undefined) delete process.env.VERCEL_URL; else process.env.VERCEL_URL = prevVercelUrl;
+  }
+});
