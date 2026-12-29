@@ -6,14 +6,14 @@ const {
   safeBlobDiagnostic,
 } = require('../src/blob-auth');
 
-const validToken = 'vercel_blob_rw_GczEd64fNWqSlgJT_7e2njT42MuqPQ8FhLv3GUDKdwIYrem';
+const validToken = 'vercel_blob_rw_store123_abcDEF-123';
 
 test('read-write token structural validation accepts official token components', () => {
   const result = classifyReadWriteToken(validToken);
   assert.equal(result.valid, true);
   assert.equal(result.classification, 'structural');
-  assert.equal(result.storeId, 'GczEd64fNWqSlgJT');
-  assert.equal(result.secretLength, 30);
+  assert.equal(result.storeId, 'store123');
+  assert.equal(result.secretLength, 10);
 });
 
 test('structural validation accepts base64url secret characters and surrounding whitespace', () => {
@@ -41,10 +41,10 @@ test('invalid token inputs are classified without exposing credentials', () => {
 test('store ID comparison accepts store_ prefix and rejects mismatches', () => {
   const same = getBlobAuthConfig({
     BLOB_READ_WRITE_TOKEN: validToken,
-    BLOB_STORE_ID: 'store_GczEd64fNWqSlgJT',
+    BLOB_STORE_ID: 'store_store123',
   });
   assert.equal(same.error, undefined);
-  assert.equal(same.tokenStoreId, 'GczEd64fNWqSlgJT');
+  assert.equal(same.tokenStoreId, 'store123');
 
   const mismatch = getBlobAuthConfig({
     BLOB_READ_WRITE_TOKEN: validToken,
